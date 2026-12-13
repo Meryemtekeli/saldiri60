@@ -13,6 +13,9 @@ import Stage04Defense from './components/stages/Stage04Defense'
 import DefenseGame from './components/DefenseGame'
 import BootIntro from './components/BootIntro'
 import RiskTest from './components/RiskTest'
+import SocDashboard from './components/SocDashboard'
+import LinkAnalyzer from './components/LinkAnalyzer'
+import PasswordLab from './components/PasswordLab'
 
 // Saldırı türü ve şehir adlarının İngilizce karşılıkları (kayan bant için)
 const TYPE_EN = { Oltalama: 'Phishing', DDoS: 'DDoS', 'Port Tarama': 'Port Scan', 'Zararlı Yazılım': 'Malware' }
@@ -77,7 +80,7 @@ export default function App() {
 
   // Ekranın ortasındaki bölüm hangisiyse dünya o aşamaya geçer
   useEffect(() => {
-    const map = { giris: 'hero', kesif: 'kesif', oltalama: 'oltalama', lab: 'oltalama', sizma: 'sizma', savunma: 'savunma', oyun: 'after', test: 'after' }
+    const map = { giris: 'hero', kesif: 'kesif', oltalama: 'oltalama', lab: 'oltalama', sizma: 'sizma', savunma: 'savunma', oyun: 'after', test: 'after', soc: 'after', analiz: 'after', parola: 'after' }
     const els = Object.keys(map).map((id) => document.getElementById(id)).filter(Boolean)
     const io = new IntersectionObserver(
       (entries) => entries.forEach((e) => e.isIntersecting && setPhase(map[e.target.id])),
@@ -202,7 +205,10 @@ export default function App() {
       </div>
 
       <div className="relative z-10">
+        <SocDashboard />
         <DefenseGame />
+        <LinkAnalyzer />
+        <PasswordLab />
         <RiskTest />
       </div>
 

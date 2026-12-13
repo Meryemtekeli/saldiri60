@@ -33,10 +33,14 @@ AWS Fırat **Ctrl + Alt + Design** Front-End Hackathonu kapsamında 6 saat için
 | 🌍 **3D saldırı dünyası** | Canlı saldırı yaylarının uçtuğu, noktalı 3D dünya. Kamera hikâye aşamasına göre Elazığ'a yakınlaşır. |
 | ⏱️ **60 saniyelik zaman çizelgesi** | Scroll ilerlemesi saldırı saatine (00:00 → 01:00) dönüşür. Aşama göstergesi de vardır. |
 | 01 🔍 **Keşif** | Satır satır akan port tarama ve OSINT simülasyonu. |
+| 02B 🧪 **Oltalama laboratuvarı** | 8 vaka (e-posta, SMS, site); her karardan sonra açıklanabilir model analizi: oltalama olasılığı ve özellik katkıları. |
 | 02 🎣 **Oltalama** | Sahte e-postada tehlike işaretleri sırayla belirir. "Tıkla / Bildir" seçimi yapılır. |
 | 03 🦠 **Sızma** | Zararlı yazılımın ağ diyagramında cihazdan cihaza yayılması. |
 | 04 🛡️ **Savunma** | Aynı saldırının MFA, eğitim, segmentasyon ve yedekle durdurulması. Kaybedilen veri 4.2 GB'tan 0 MB'a iner. |
 | 05 🎮 **Savunma oyunu** | Canvas tabanlı, 30 saniyelik oyun. Elazığ'a gelen paketlere dokunarak engellenir. |
+| 📡 **Canlı SOC paneli** | Simüle olay akışı: saniyelik zaman serisi, tür dağılımı (donut), en çok saldıran kaynaklar, risk göstergesi ve canlı olay günlüğü. Grafikler kütüphanesiz SVG. |
+| 🔎 **Link / e-posta analizörü** | Kullanıcının yapıştırdığı linki veya metni 19 özellikle canlı analiz eder; lojistik skor (σ(−1.2 + Σw)), SHAP tarzı katkı çubukları ve kök alan adı ayrıştırması. Tamamen tarayıcıda. |
+| 🔐 **Parola simülatörü** | Ham ve örüntü tabanlı entropi (sözlük, yıl, leetspeak, ardışık dizi); çevrimiçi / GPU / GPU kümesi senaryolarında kırılma süresi. Parola hiçbir yere gönderilmez. |
 | 06 📊 **Risk testi** | 6 soruluk siber direnç testi. Sonunda kişisel öneriler ve PNG olarak indirilebilir paylaşım kartı verilir. |
 
 ## 🏗️ Mimari / Akış
