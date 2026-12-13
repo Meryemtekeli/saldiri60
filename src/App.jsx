@@ -11,10 +11,8 @@ import Stage03Breach from './components/stages/Stage03Breach'
 import Stage04Defense from './components/stages/Stage04Defense'
 import DefenseGame from './components/DefenseGame'
 import BootIntro from './components/BootIntro'
-import RiskTest from './components/RiskTest'
 import SocDashboard from './components/SocDashboard'
 import LinkAnalyzer from './components/LinkAnalyzer'
-import PasswordLab from './components/PasswordLab'
 
 // Saldırı türü ve şehir adlarının İngilizce karşılıkları (kayan bant için)
 const TYPE_EN = { Oltalama: 'Phishing', DDoS: 'DDoS', 'Port Tarama': 'Port Scan', 'Zararlı Yazılım': 'Malware' }
@@ -180,7 +178,7 @@ export default function App() {
 
             <div className="pointer-events-auto mt-9 flex flex-wrap gap-3">
               <a href="#kesif" className="btn min-h-12">{t('Simülasyonu başlat', 'Start simulation')} ↓</a>
-              <a href="#test" className="btn-ghost min-h-12">{t('Kendini test et', 'Test yourself')}</a>
+              <a href="#analiz" className="btn-ghost min-h-12">{t('Bir link analiz et', 'Analyze a link')}</a>
             </div>
           </motion.div>
         </div>
@@ -206,8 +204,6 @@ export default function App() {
         <SocDashboard />
         <DefenseGame />
         <LinkAnalyzer />
-        <PasswordLab />
-        <RiskTest />
       </div>
 
       <footer className="relative z-10 border-t border-line bg-ink-2 px-6 py-12 md:px-12">
