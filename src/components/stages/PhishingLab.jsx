@@ -785,16 +785,16 @@ export function PhishingDeck() {
                   <button
                     type="button"
                     onClick={() => choose('safe')}
-                    className="btn-ghost min-h-14 w-full justify-between border-safe/60 !text-safe hover:!border-safe hover:bg-safe/10"
+                    className="flex min-h-20 w-full items-center justify-center gap-3 border-2 border-safe bg-gradient-to-r from-emerald-500 to-safe font-mono text-lg font-bold tracking-[0.2em] text-[#06281d] shadow-[0_0_40px_-6px_rgba(46,211,154,.75)] transition hover:scale-[1.02] hover:brightness-110 active:scale-[0.99]"
                   >
-                    <span>{t('Güvenli', 'Legitimate')}</span><span aria-hidden="true">←</span>
+                    <span aria-hidden="true" className="text-2xl">✓</span><span>{t('GÜVENLİ', 'LEGIT')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => choose('phish')}
-                    className="btn-ghost min-h-14 w-full justify-between border-danger/60 !text-danger hover:!border-danger hover:bg-bordo/40"
+                    className="flex min-h-20 w-full items-center justify-center gap-3 border-2 border-[#ff4d6d] bg-gradient-to-r from-[#800020] to-[#e0204f] font-mono text-lg font-bold tracking-[0.2em] text-white shadow-[0_0_40px_-6px_rgba(224,32,79,.85)] transition hover:scale-[1.02] hover:brightness-110 active:scale-[0.99]"
                   >
-                    <span>{t('Oltalama', 'Phishing')}</span><span aria-hidden="true">→</span>
+                    <span aria-hidden="true" className="text-2xl">⚠</span><span>{t('OLTALAMA', 'PHISHING')}</span>
                   </button>
                 </div>
                 <p className="mt-5 font-mono text-[10px] leading-relaxed tracking-widest text-mute uppercase">
