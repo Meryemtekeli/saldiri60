@@ -614,8 +614,8 @@ export default function PhishingLab() {
                   ) : (
                     <div className="mt-8">
                       <motion.div
-                        initial={reduce ? false : { clipPath: 'inset(0 100% 0 0)' }}
-                        animate={{ clipPath: 'inset(0 0% 0 0)' }}
+                        initial={reduce ? false : { clipPath: 'inset(0% 100% 0% 0%)' }}
+                        animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
                         transition={{ duration: 0.45, ease: EASE }}
                         className={`border-2 px-4 py-4 ${answer.correct ? 'border-safe bg-safe text-ink' : 'border-danger bg-danger text-paper'}`}
                         role="status"
@@ -664,8 +664,8 @@ export default function PhishingLab() {
               ) : (
                 <motion.div
                   key="result"
-                  initial={reduce ? { opacity: 0 } : { opacity: 0, clipPath: 'inset(0 0 100% 0)' }}
-                  animate={{ opacity: 1, clipPath: 'inset(0 0 0% 0)' }}
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, clipPath: 'inset(0% 0% 100% 0%)' }}
+                  animate={{ opacity: 1, clipPath: 'inset(0% 0% 0% 0%)' }}
                   transition={{ duration: 0.5, ease: EASE }}
                   className="brut-card overflow-hidden"
                 >

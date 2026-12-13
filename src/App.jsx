@@ -52,11 +52,13 @@ function Ticker({ items }) {
 // Başlık satırı: perde açılır gibi soldan sağa belirir
 function CurtainLine({ show, delay, className, children }) {
   return (
+    // key ile açılış bittiği anda yeniden mount edilir; animasyon her durumda baştan oynar
     <motion.span
+      key={show ? 'on' : 'off'}
       className={`block ${className}`}
-      initial={{ clipPath: 'inset(0 100% 0 0)' }}
-      animate={show ? { clipPath: 'inset(0 0% 0 0)' } : { clipPath: 'inset(0 100% 0 0)' }}
-      transition={{ duration: 0.7, delay, ease: EASE }}
+      initial={{ clipPath: 'inset(0% 100% 0% 0%)' }}
+      animate={{ clipPath: show ? 'inset(0% 0% 0% 0%)' : 'inset(0% 100% 0% 0%)' }}
+      transition={{ duration: 0.7, delay: show ? delay : 0, ease: EASE }}
     >
       {children}
     </motion.span>
@@ -93,7 +95,7 @@ export default function App() {
     <main className="relative">
       {!booted && <BootIntro onDone={onBootDone} />}
       {/* Sabit üst bar: logo, dil, ses ve hikâye boyunca 60 sn saati */}
-      <StoryTimer targetRef={storyRef} />
+      <StoryTimer targetRef={storyRef} phase={phase} />
 
       {/* Sabit arka plan: dünya tüm hikâye boyunca ekranda kalır, kamera aşamaya göre hareket eder */}
       <div className="fixed inset-0 z-0 bg-ink">

@@ -146,8 +146,8 @@ export default function Stage02Phishing() {
             <motion.div
               ref={cardRef}
               className="brut-card-paper relative bg-white"
-              initial={reduce ? false : { clipPath: 'inset(0 0 100% 0)' }}
-              whileInView={{ clipPath: 'inset(0 0 0% 0)' }}
+              initial={reduce ? false : { clipPath: 'inset(0% 0% 100% 0%)' }}
+              whileInView={{ clipPath: 'inset(0% 0% 0% 0%)' }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.6, ease: EASE }}
             >

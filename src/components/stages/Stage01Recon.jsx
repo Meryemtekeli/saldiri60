@@ -106,8 +106,8 @@ export default function Stage01Recon() {
           <motion.div
             ref={panelRef}
             className="min-w-0 md:col-span-6 md:-mt-10"
-            initial={reduce ? false : { clipPath: 'inset(0 100% 0 0)' }}
-            whileInView={{ clipPath: 'inset(0 0% 0 0)' }}
+            initial={reduce ? false : { clipPath: 'inset(0% 100% 0% 0%)' }}
+            whileInView={{ clipPath: 'inset(0% 0% 0% 0%)' }}
             viewport={{ once: true, amount: 0.3 }}
             transition={{ duration: 0.6, ease: EASE }}
           >

@@ -115,8 +115,8 @@ export default function Stage03Breach() {
           <div className="md:col-span-6">
             <motion.h2
               className="display text-5xl text-paper sm:text-6xl md:text-7xl lg:text-8xl"
-              initial={{ clipPath: reduce ? 'inset(0 0% 0 0)' : 'inset(0 100% 0 0)' }}
-              animate={inView ? { clipPath: 'inset(0 0% 0 0)' } : {}}
+              initial={{ clipPath: reduce ? 'inset(0% 0% 0% 0%)' : 'inset(0% 100% 0% 0%)' }}
+              animate={inView ? { clipPath: 'inset(0% 0% 0% 0%)' } : {}}
               transition={{ duration: 0.6, ease: EASE }}
             >
               {t('Bir tık.', 'One click.')}

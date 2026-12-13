@@ -448,8 +448,8 @@ export default function RiskTest() {
                       {weakest.map((w, i) => (
                         <motion.div
                           key={w.key}
-                          initial={reduce ? { opacity: 0 } : { opacity: 0, clipPath: 'inset(0 100% 0 0)' }}
-                          animate={reduce ? { opacity: 1 } : { opacity: 1, clipPath: 'inset(0 0% 0 0)' }}
+                          initial={reduce ? { opacity: 0 } : { opacity: 0, clipPath: 'inset(0% 100% 0% 0%)' }}
+                          animate={reduce ? { opacity: 1 } : { opacity: 1, clipPath: 'inset(0% 0% 0% 0%)' }}
                           transition={{ delay: reduce ? 0 : 0.9 + i * 0.15, duration: 0.5, ease: EASE }}
                           className="flex border-2 border-ink bg-paper"
                         >

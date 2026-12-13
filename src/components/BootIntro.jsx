@@ -116,8 +116,8 @@ export default function BootIntro({ onDone }) {
                 <motion.p
                   key={i}
                   className="overflow-hidden"
-                  initial={{ clipPath: 'inset(0 100% 0 0)' }}
-                  animate={{ clipPath: 'inset(0 0% 0 0)' }}
+                  initial={{ clipPath: 'inset(0% 100% 0% 0%)' }}
+                  animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
                   transition={{ duration: 0.45, ease: EASE }}
                 >
                   {l.lock ? (

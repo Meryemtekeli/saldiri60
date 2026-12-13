@@ -345,8 +345,8 @@ export default function DefenseGame() {
               {phase !== 'playing' && (
                 <motion.div
                   key={phase}
-                  initial={reduce ? { opacity: 0 } : { opacity: 0, clipPath: 'inset(0 100% 0 0)' }}
-                  animate={reduce ? { opacity: 1 } : { opacity: 1, clipPath: 'inset(0 0% 0 0)' }}
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, clipPath: 'inset(0% 100% 0% 0%)' }}
+                  animate={reduce ? { opacity: 1 } : { opacity: 1, clipPath: 'inset(0% 0% 0% 0%)' }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.45, ease: EASE }}
                   className="absolute inset-0 z-20 grid place-items-center bg-ink/80 p-4 text-center md:p-6"

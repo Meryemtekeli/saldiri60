@@ -12,7 +12,7 @@ const STAGES = [
 
 // Sabit üst bar: logo, dil ve ses her zaman; hikâye boyunca 00:SS saldırı saati ve aşama sekmeleri.
 // Scroll ilerlemesi 0–60 saniyeye çevrilir: kullanıcı kaydırdıkça zamanın aktığını hisseder.
-export default function StoryTimer({ targetRef }) {
+export default function StoryTimer({ targetRef, phase }) {
   const { t, lang, setLang } = useLang()
   const [soundOn, setSoundOn] = useSoundOn()
   const { scrollYProgress } = useScroll({ target: targetRef, offset: ['start 0.6', 'end end'] })
@@ -24,7 +24,8 @@ export default function StoryTimer({ targetRef }) {
   useMotionValueEvent(seconds, 'change', (v) => setSec(Math.min(60, Math.max(0, Math.round(v)))))
   useMotionValueEvent(scrollYProgress, 'change', (v) => setInStory(v > 0.005 && v < 0.995))
 
-  const active = [...STAGES].reverse().find((s) => sec >= s.from) ?? STAGES[0]
+  // Aktif sekme ekrandaki bölümden gelir (laboratuvar gibi ek bölümler de doğru aşamada görünsün)
+  const active = STAGES.find((s) => s.id === phase) ?? [...STAGES].reverse().find((s) => sec >= s.from) ?? STAGES[0]
   const danger = sec < 45
   const upper = (s) => s.toLocaleUpperCase(lang === 'en' ? 'en-US' : 'tr-TR')
 
