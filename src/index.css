@@ -260,7 +260,12 @@ body {
 
 /* Siber Lab arka planı: Elazığ haritası (pembe aurora yerine) */
 #oyun, #parola {
-  background: url("/img/elazig-map.jpg") center / cover no-repeat fixed, #0b1030 !important;
+  background-image: url("/img/elazig-map.jpg") !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: scroll !important;
+  background-color: #0b1030 !important;
   animation: none !important;
 }
 #oyun::before, #parola::before { background: rgba(10,12,40,.25) !important; }
