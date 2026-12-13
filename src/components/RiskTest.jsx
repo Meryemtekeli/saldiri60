@@ -106,9 +106,9 @@ const QUESTIONS = [
 ]
 
 const LEVELS = {
-  critical: { tr: 'Kritik', en: 'Critical', color: '#d4485f', cls: 'text-danger' },
-  medium: { tr: 'Orta', en: 'Moderate', color: '#c9a55c', cls: 'text-gold' },
-  strong: { tr: 'Güçlü', en: 'Strong', color: '#46b58f', cls: 'text-safe' },
+  critical: { tr: 'Kritik', en: 'Critical', color: '#c8143f', cls: 'text-danger' },
+  medium: { tr: 'Orta', en: 'Moderate', color: '#d4af37', cls: 'text-gold' },
+  strong: { tr: 'Güçlü', en: 'Strong', color: '#2ed39a', cls: 'text-safe' },
 }
 function levelOf(score) {
   if (score < 40) return LEVELS.critical
@@ -126,26 +126,26 @@ function drawShareCard(score, level, lang) {
   const ctx = c.getContext('2d')
   const SERIF = '"Fraunces", Georgia, "Times New Roman", serif'
   const MONO = '"IBM Plex Mono", ui-monospace, monospace'
-  const GOLD = '#c9a55c'
-  const GOLD2 = '#e8cf8f'
+  const GOLD = '#d4af37'
+  const GOLD2 = '#ffd966'
   const PAPER = '#ece6d8'
 
   ctx.fillStyle = '#070d1f'
   ctx.fillRect(0, 0, S, S)
   // Hafif mor ve bordo ışık
   const g1 = ctx.createRadialGradient(S * 0.85, 0, 0, S * 0.85, 0, S * 0.8)
-  g1.addColorStop(0, 'rgba(109,79,179,0.22)')
-  g1.addColorStop(1, 'rgba(109,79,179,0)')
+  g1.addColorStop(0, 'rgba(123, 79, 214,0.22)')
+  g1.addColorStop(1, 'rgba(123, 79, 214,0)')
   ctx.fillStyle = g1
   ctx.fillRect(0, 0, S, S)
   const g2 = ctx.createRadialGradient(0, S, 0, 0, S, S * 0.7)
-  g2.addColorStop(0, 'rgba(140,29,51,0.22)')
-  g2.addColorStop(1, 'rgba(140,29,51,0)')
+  g2.addColorStop(0, 'rgba(128, 0, 32,0.22)')
+  g2.addColorStop(1, 'rgba(128, 0, 32,0)')
   ctx.fillStyle = g2
   ctx.fillRect(0, 0, S, S)
 
   // Hafif ızgara
-  ctx.strokeStyle = 'rgba(201,165,92,0.05)'
+  ctx.strokeStyle = 'rgba(212, 175, 55,0.05)'
   ctx.lineWidth = 1
   ctx.beginPath()
   for (let x = 0; x <= S; x += 54) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, S) }
@@ -154,7 +154,7 @@ function drawShareCard(score, level, lang) {
 
   // İnce altın çerçeve + köşe braketleri
   const m = 60
-  ctx.strokeStyle = 'rgba(201,165,92,0.45)'
+  ctx.strokeStyle = 'rgba(212, 175, 55,0.45)'
   ctx.lineWidth = 1.5
   ctx.strokeRect(m, m, S - 2 * m, S - 2 * m)
   ctx.strokeStyle = GOLD
@@ -172,7 +172,7 @@ function drawShareCard(score, level, lang) {
   ctx.fillStyle = GOLD
   ctx.font = `500 24px ${MONO}`
   ctx.fillText(en ? 'CYBER RESILIENCE ASSESSMENT' : 'SİBER DİRENÇ DEĞERLENDİRMESİ', 120, 170)
-  ctx.fillStyle = 'rgba(201,165,92,0.5)'
+  ctx.fillStyle = 'rgba(212, 175, 55,0.5)'
   ctx.fillRect(120, 200, 80, 1.5)
 
   // Skor
@@ -189,9 +189,9 @@ function drawShareCard(score, level, lang) {
   const sy = 670
   const sl = S - 240
   const grad = ctx.createLinearGradient(sx, 0, sx + sl, 0)
-  grad.addColorStop(0, '#8c1d33')
+  grad.addColorStop(0, '#800020')
   grad.addColorStop(0.5, GOLD)
-  grad.addColorStop(1, '#46b58f')
+  grad.addColorStop(1, '#2ed39a')
   ctx.fillStyle = grad
   ctx.fillRect(sx, sy, sl, 6)
   const px = sx + (sl * score) / 100

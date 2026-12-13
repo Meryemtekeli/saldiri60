@@ -4,22 +4,22 @@
    Gece laciverti zemin · altın ince çizgiler · bordo tehlike · mor ikincil.
    Bir istihbarat brifingi / simülasyon konsolu: sakin, hassas, ferah. */
 @theme {
-  --color-ink: #070d1f;        /* zemin: gece laciverti */
-  --color-ink-2: #0d1630;      /* panel */
+  --color-ink: #060b1c;        /* zemin: gece laciverti */
+  --color-ink-2: #0c1433;      /* panel */
   --color-ink-3: #15204a;      /* yükseltilmiş panel */
-  --color-line: #26315a;       /* ince ayraç */
+  --color-line: #3a3170;       /* ince ayraç */
   --color-paper: #ece6d8;      /* fildişi metin */
-  --color-mute: #8d93ad;       /* ikincil metin */
-  --color-gold: #c9a55c;       /* ana vurgu */
-  --color-gold-2: #e8cf8f;     /* parlak altın */
-  --color-bordo: #8c1d33;      /* tehlike zemin */
-  --color-danger: #d4485f;     /* tehlike metin/çizgi (bordonun okunur tonu) */
-  --color-plum: #6d4fb3;       /* mor ikincil */
-  --color-safe: #46b58f;       /* savunma */
+  --color-mute: #b7bbd2;       /* ikincil metin */
+  --color-gold: #d4af37;       /* ana vurgu */
+  --color-gold-2: #ffd966;     /* parlak altın */
+  --color-bordo: #800020;      /* tehlike zemin */
+  --color-danger: #e0204f;     /* tehlike metin/çizgi (bordonun okunur tonu) */
+  --color-plum: #7b4fd6;       /* mor ikincil */
+  --color-safe: #2ed39a;       /* savunma */
   /* eski sınıf adları yeni paletle eşlenir */
-  --color-hazard: #c9a55c;
+  --color-hazard: #d4af37;
   --color-panel: #0d1630;
-  --color-violet: #6d4fb3;
+  --color-violet: #7b4fd6;
 
   --font-display: "Fraunces", ui-serif, Georgia, serif;
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
@@ -30,8 +30,8 @@ html { scroll-behavior: smooth; }
 body {
   @apply bg-ink text-paper font-sans antialiased;
   background-image:
-    radial-gradient(1200px 600px at 80% -10%, rgba(109,79,179,.18), transparent 60%),
-    radial-gradient(900px 500px at -10% 110%, rgba(140,29,51,.18), transparent 60%);
+    radial-gradient(1200px 600px at 80% -10%, rgba(123, 79, 214,.18), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(128, 0, 32,.18), transparent 60%);
   background-attachment: fixed;
 }
 ::selection { background: var(--color-gold); color: var(--color-ink); }
@@ -66,9 +66,9 @@ body {
   font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
   background: var(--color-gold); color: var(--color-ink); border: 1px solid var(--color-gold-2);
   padding: .95rem 1.5rem; transition: background .2s, box-shadow .2s, transform .2s;
-  box-shadow: 0 0 0 0 rgba(201,165,92,.0);
+  box-shadow: 0 0 0 0 rgba(212, 175, 55,.0);
 }
-.brut-btn:hover, .btn:hover { background: var(--color-gold-2); box-shadow: 0 0 32px -6px rgba(201,165,92,.55); }
+.brut-btn:hover, .btn:hover { background: var(--color-gold-2); box-shadow: 0 0 32px -6px rgba(212, 175, 55,.55); }
 .brut-btn:active, .btn:active { transform: translateY(1px); }
 .brut-btn:focus-visible, .brut-btn-ghost:focus-visible, .btn:focus-visible, .btn-ghost:focus-visible { outline: 1px solid var(--color-gold-2); outline-offset: 4px; }
 .brut-btn-ghost, .btn-ghost {
@@ -85,8 +85,8 @@ body {
 /* Arka plan ızgarası (simülasyon hissi) */
 .grid-bg {
   background-image:
-    linear-gradient(rgba(201,165,92,.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(201,165,92,.06) 1px, transparent 1px);
+    linear-gradient(rgba(212, 175, 55,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(212, 175, 55,.06) 1px, transparent 1px);
   background-size: 48px 48px;
 }
 
@@ -110,9 +110,9 @@ body {
 /* ───── Sinematik katmanlar (v2.1: daha çarpıcı, bordo) ───── */
 body {
   background-image:
-    radial-gradient(1100px 700px at 85% 10%, rgba(194,48,79,.28), transparent 60%),
-    radial-gradient(900px 600px at 10% 90%, rgba(109,79,179,.20), transparent 60%),
-    radial-gradient(700px 500px at 50% 50%, rgba(140,29,51,.12), transparent 70%);
+    radial-gradient(1100px 700px at 85% 10%, rgba(176, 16, 58,.28), transparent 60%),
+    radial-gradient(900px 600px at 10% 90%, rgba(123, 79, 214,.20), transparent 60%),
+    radial-gradient(700px 500px at 50% 50%, rgba(128, 0, 32,.12), transparent 70%);
 }
 .section-alt, .paper { background: linear-gradient(180deg, rgba(42,10,28,.92) 0%, rgba(26,8,22,.96) 100%) !important; }
 
@@ -120,7 +120,7 @@ body {
 @keyframes beam-sweep { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
 .beam::before {
   content: ""; position: absolute; left: 55%; top: 40%; width: 160vmax; height: 160vmax; translate: -50% -50%;
-  background: conic-gradient(from 0deg, transparent 0deg, rgba(212,72,95,.16) 18deg, transparent 40deg, transparent 180deg, rgba(201,165,92,.10) 200deg, transparent 225deg);
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(200, 20, 63,.16) 18deg, transparent 40deg, transparent 180deg, rgba(212, 175, 55,.10) 200deg, transparent 225deg);
   animation: beam-sweep 38s linear infinite; mix-blend-mode: screen;
 }
 .vignette { background: radial-gradient(ellipse at 60% 45%, transparent 45%, rgba(3,4,12,.75) 100%); }
@@ -128,21 +128,33 @@ body {
 /* Film greni: tüm sayfanın üstünde hafif titreşen doku */
 @keyframes grain { 0%,100% { transform: translate(0,0) } 20% { transform: translate(-3%,2%) } 40% { transform: translate(2%,-3%) } 60% { transform: translate(-2%,-1%) } 80% { transform: translate(3%,3%) } }
 .film-grain {
-  position: fixed; inset: -10%; z-index: 60; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  position: fixed; inset: -10%; z-index: 60; pointer-events: none; opacity: .05; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation: grain .9s steps(4) infinite;
 }
 
 /* Başlıklara bordo-altın parıltı */
-.display { text-shadow: 0 0 40px rgba(194,48,79,.35); }
-.display em { text-shadow: 0 0 36px rgba(232,207,143,.35); }
+.display { text-shadow: 0 0 40px rgba(176, 16, 58,.35); }
+.display em { text-shadow: 0 0 36px rgba(255, 217, 102,.35); }
 
 /* Paneller: bordo iç ışık ve hover'da 3B eğim */
-.panel { background: linear-gradient(160deg, rgba(60,14,34,.55), rgba(13,22,48,.82) 55%); box-shadow: 0 30px 80px -30px rgba(0,0,0,.9), inset 0 1px 0 rgba(232,207,143,.08), 0 0 0 1px rgba(194,48,79,.12); transition: transform .5s cubic-bezier(.22,1,.36,1), box-shadow .5s; transform: perspective(1200px) rotateX(0) rotateY(0); }
-@media (hover: hover) { .panel:hover { transform: perspective(1200px) rotateX(2deg) rotateY(-3deg) translateY(-4px); box-shadow: 0 40px 90px -30px rgba(194,48,79,.45), inset 0 1px 0 rgba(232,207,143,.12), 0 0 0 1px rgba(201,165,92,.25); } }
-.btn, .brut-btn { box-shadow: 0 10px 40px -10px rgba(194,48,79,.6); }
+.panel { background: linear-gradient(160deg, rgba(60,14,34,.55), rgba(13,22,48,.82) 55%); box-shadow: 0 30px 80px -30px rgba(0,0,0,.9), inset 0 1px 0 rgba(255, 217, 102,.08), 0 0 0 1px rgba(176, 16, 58,.12); transition: transform .5s cubic-bezier(.22,1,.36,1), box-shadow .5s; transform: perspective(1200px) rotateX(0) rotateY(0); }
+@media (hover: hover) { .panel:hover { transform: perspective(1200px) rotateX(2deg) rotateY(-3deg) translateY(-4px); box-shadow: 0 40px 90px -30px rgba(176, 16, 58,.45), inset 0 1px 0 rgba(255, 217, 102,.12), 0 0 0 1px rgba(212, 175, 55,.25); } }
+.btn, .brut-btn { box-shadow: 0 10px 40px -10px rgba(176, 16, 58,.6); }
 
 @media (prefers-reduced-motion: reduce) {
   .beam::before, .film-grain { animation: none; }
   .panel:hover { transform: none; }
 }
+
+/* v2.2 canlı: tam bordo + tam altın */
+.kicker { color: #ffd966; text-shadow: 0 0 18px rgba(212,175,55,.45); }
+.display em { color: #ffd966; }
+.btn, .brut-btn { background: linear-gradient(180deg, #ffd966, #d4af37); border-color: #ffd966; color: #1a0610; }
+.btn:hover, .brut-btn:hover { background: linear-gradient(180deg, #ffe48a, #e3bd45); box-shadow: 0 0 40px -4px rgba(255,217,102,.7), 0 10px 40px -10px rgba(128,0,32,.8); }
+.btn-ghost, .brut-btn-ghost { border-color: rgba(212,175,55,.55); }
+.panel { border-color: rgba(212,175,55,.35); background: linear-gradient(160deg, rgba(128,0,32,.45), rgba(12,20,51,.85) 60%); }
+.hud::before, .hud::after { width: 20px; height: 20px; border-color: #ffd966; filter: drop-shadow(0 0 6px rgba(255,217,102,.7)); }
+.grid-bg { background-image: linear-gradient(rgba(212,175,55,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(212,175,55,.10) 1px, transparent 1px); }
+.live-dot { background: #ff2d55; box-shadow: 0 0 12px #ff2d55; }
+.section-alt, .paper { background: linear-gradient(180deg, rgba(128,0,32,.55) 0%, rgba(60,0,22,.75) 50%, rgba(12,20,51,.9) 100%) !important; }

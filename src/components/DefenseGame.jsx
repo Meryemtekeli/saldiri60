@@ -6,10 +6,10 @@ import { sfx } from '../lib/sound'
 const DURATION = 30 // saniye
 const MAX_LIVES = 3
 const TYPES = [
-  { label: { tr: 'OLTALAMA', en: 'PHISHING' }, color: '#d4485f' },
-  { label: { tr: 'DDOS', en: 'DDOS' }, color: '#c9a55c' },
-  { label: { tr: 'ZARARLI', en: 'MALWARE' }, color: '#8f72d6' },
-  { label: { tr: 'PORT TARAMA', en: 'PORT SCAN' }, color: '#e8cf8f' },
+  { label: { tr: 'OLTALAMA', en: 'PHISHING' }, color: '#ff2d55' },
+  { label: { tr: 'DDOS', en: 'DDOS' }, color: '#d4af37' },
+  { label: { tr: 'ZARARLI', en: 'MALWARE' }, color: '#9b6bff' },
+  { label: { tr: 'PORT TARAMA', en: 'PORT SCAN' }, color: '#ffd966' },
 ]
 const TITLES = [
   { min: 90, tr: 'Siber Kalkan', en: 'Cyber Shield' },
@@ -158,9 +158,16 @@ export default function DefenseGame() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.fillStyle = '#070d1f'
       ctx.fillRect(0, 0, w, h)
+      // Merkezden yayılan bordo-mor ışık: sahne canlı dursun
+      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.65)
+      glow.addColorStop(0, 'rgba(128, 0, 32, 0.55)')
+      glow.addColorStop(0.45, 'rgba(123, 79, 214, 0.18)')
+      glow.addColorStop(1, 'rgba(7, 13, 31, 0)')
+      ctx.fillStyle = glow
+      ctx.fillRect(0, 0, w, h)
 
       // Çok hafif altın ızgara
-      ctx.strokeStyle = 'rgba(201, 165, 92, 0.05)'
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.09)'
       ctx.lineWidth = 1
       const step = 48
       ctx.beginPath()
@@ -171,14 +178,14 @@ export default function DefenseGame() {
       // Eş merkezli ince halkalar
       const ringGap = coreR * 2.4
       ctx.lineWidth = 1
-      ctx.strokeStyle = '#26315a'
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)'
       for (let i = 1; i <= 5; i++) {
         ctx.beginPath()
         ctx.arc(cx, cy, ringGap * i, 0, Math.PI * 2)
         ctx.stroke()
       }
       // Eksen çizgileri
-      ctx.strokeStyle = 'rgba(38, 49, 90, 0.7)'
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.22)'
       ctx.beginPath()
       ctx.moveTo(cx - ringGap * 5, cy); ctx.lineTo(cx + ringGap * 5, cy)
       ctx.moveTo(cx, cy - ringGap * 5); ctx.lineTo(cx, cy + ringGap * 5)
@@ -188,15 +195,16 @@ export default function DefenseGame() {
       const ang = (now / 2600) * Math.PI * 2
       const sweepR = ringGap * 5
       const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, sweepR)
-      grad.addColorStop(0, 'rgba(201, 165, 92, 0.16)')
-      grad.addColorStop(1, 'rgba(201, 165, 92, 0)')
+      grad.addColorStop(0, 'rgba(255, 217, 102, 0.42)')
+      grad.addColorStop(1, 'rgba(212, 175, 55, 0)')
       ctx.fillStyle = grad
       ctx.beginPath()
       ctx.moveTo(cx, cy)
       ctx.arc(cx, cy, sweepR, ang - 0.55, ang)
       ctx.closePath()
       ctx.fill()
-      ctx.strokeStyle = 'rgba(201, 165, 92, 0.35)'
+      ctx.strokeStyle = 'rgba(255, 217, 102, 0.9)'
+      ctx.lineWidth = 2
       ctx.beginPath()
       ctx.moveTo(cx, cy)
       ctx.lineTo(cx + Math.cos(ang) * sweepR, cy + Math.sin(ang) * sweepR)
@@ -207,8 +215,8 @@ export default function DefenseGame() {
         const wv = g.waves[i]
         wv.t += dt * 1.4
         if (wv.t >= 1) { g.waves.splice(i, 1); continue }
-        ctx.strokeStyle = `rgba(212, 72, 95, ${0.8 * (1 - wv.t)})`
-        ctx.lineWidth = 2
+        ctx.strokeStyle = `rgba(200, 20, 63, ${0.8 * (1 - wv.t)})`
+        ctx.lineWidth = 4
         ctx.beginPath()
         ctx.arc(cx, cy, coreR + wv.t * ringGap * 3, 0, Math.PI * 2)
         ctx.stroke()
@@ -217,15 +225,18 @@ export default function DefenseGame() {
       // Elazığ çekirdeği: ince altın halka + içte küçük dolu altın daire
       const pulse = 1 + Math.sin(now / 420) * 0.05
       const hurt = g.waves.length > 0
-      ctx.strokeStyle = hurt ? '#d4485f' : '#c9a55c'
-      ctx.lineWidth = 1.2
+      ctx.strokeStyle = hurt ? '#c8143f' : '#d4af37'
+      ctx.lineWidth = 2.5
+      ctx.shadowColor = hurt ? '#c8143f' : '#ffd966'
+      ctx.shadowBlur = 28
       ctx.beginPath()
       ctx.arc(cx, cy, coreR * pulse, 0, Math.PI * 2)
       ctx.stroke()
-      ctx.fillStyle = hurt ? '#d4485f' : '#e8cf8f'
+      ctx.fillStyle = hurt ? '#c8143f' : '#ffd966'
       ctx.beginPath()
-      ctx.arc(cx, cy, coreR * 0.32, 0, Math.PI * 2)
+      ctx.arc(cx, cy, coreR * 0.45, 0, Math.PI * 2)
       ctx.fill()
+      ctx.shadowBlur = 0
       ctx.fillStyle = 'rgba(236, 230, 216, 0.75)'
       ctx.font = '500 11px "IBM Plex Mono", monospace'
       ctx.textAlign = 'center'
@@ -236,24 +247,28 @@ export default function DefenseGame() {
       for (const p of g.packets) {
         const tr = p.trail || []
         for (let k = 0; k < tr.length; k++) {
-          ctx.globalAlpha = (k / tr.length) * 0.45
+          ctx.globalAlpha = (k / tr.length) * 0.85
           ctx.fillStyle = p.color
           ctx.beginPath()
-          ctx.arc(tr[k].x, tr[k].y, 1.6, 0, Math.PI * 2)
+          ctx.arc(tr[k].x, tr[k].y, 2.4, 0, Math.PI * 2)
           ctx.fill()
         }
         ctx.globalAlpha = 1
         ctx.fillStyle = p.color
+        ctx.shadowColor = p.color
+        ctx.shadowBlur = 18
         ctx.beginPath()
-        ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2)
+        ctx.arc(p.x, p.y, 6.5, 0, Math.PI * 2)
         ctx.fill()
+        ctx.shadowBlur = 0
         ctx.strokeStyle = p.color
-        ctx.globalAlpha = 0.35
+        ctx.globalAlpha = 0.7
+        ctx.lineWidth = 1.5
         ctx.beginPath()
-        ctx.arc(p.x, p.y, 9, 0, Math.PI * 2)
+        ctx.arc(p.x, p.y, 12, 0, Math.PI * 2)
         ctx.stroke()
         ctx.globalAlpha = 0.85
-        ctx.font = '500 10px "IBM Plex Mono", monospace'
+        ctx.font = '600 11px "IBM Plex Mono", monospace'
         ctx.fillText(p.label[lg] ?? p.label.tr, p.x, p.y - 15)
         ctx.globalAlpha = 1
       }
@@ -264,13 +279,16 @@ export default function DefenseGame() {
         b.t += dt * 2.2
         if (b.t >= 1) { g.bursts.splice(i, 1); continue }
         ctx.globalAlpha = 1 - b.t
-        ctx.strokeStyle = '#c9a55c'
-        ctx.lineWidth = 1.5
+        ctx.strokeStyle = '#d4af37'
+        ctx.lineWidth = 3
+        ctx.shadowColor = '#ffd966'
+        ctx.shadowBlur = 20
         ctx.beginPath()
-        ctx.arc(b.x, b.y, 6 + b.t * 28, 0, Math.PI * 2)
+        ctx.arc(b.x, b.y, 8 + b.t * 40, 0, Math.PI * 2)
         ctx.stroke()
-        ctx.fillStyle = '#e8cf8f'
-        ctx.font = '600 13px "IBM Plex Mono", monospace'
+        ctx.fillStyle = '#ffd966'
+        ctx.shadowBlur = 0
+        ctx.font = '700 16px "IBM Plex Mono", monospace'
         ctx.fillText('+10', b.x, b.y - 20 - b.t * 18)
         ctx.globalAlpha = 1
       }

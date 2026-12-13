@@ -4,8 +4,8 @@ import { useLang } from '../../lib/i18n'
 import { sfx } from '../../lib/sound'
 
 const EASE = [0.22, 1, 0.36, 1]
-const SAFE = '#46b58f'
-const DANGER = '#d4485f'
+const SAFE = '#2ed39a'
+const DANGER = '#c8143f'
 
 const LAYERS = [
   { tr: 'Çok faktörlü doğrulama', en: 'Multi-factor authentication', dtr: 'Çalınan parola tek başına yetmez.', den: 'A stolen password alone is not enough.' },
@@ -87,7 +87,7 @@ export default function Stage04Defense() {
                 const on = active > i
                 return (
                   <li key={l.en} className="flex items-center gap-4 border-b border-line py-4">
-                    <span className="relative grid h-4 w-4 shrink-0 place-items-center rounded-full border" style={{ borderColor: on ? SAFE : '#26315a' }}>
+                    <span className="relative grid h-4 w-4 shrink-0 place-items-center rounded-full border" style={{ borderColor: on ? SAFE : '#3a3170' }}>
                       <motion.span
                         className="h-2 w-2 rounded-full"
                         initial={false}
@@ -104,7 +104,7 @@ export default function Stage04Defense() {
                       className="font-mono text-[11px] uppercase tracking-[0.18em]"
                       initial={false}
                       animate={{ opacity: on ? 1 : 0.25 }}
-                      style={{ color: on ? SAFE : '#8d93ad' }}
+                      style={{ color: on ? SAFE : '#b7bbd2' }}
                     >
                       {on ? t('ETKİN', 'ACTIVE') : t('BEKLİYOR', 'PENDING')}
                     </motion.span>

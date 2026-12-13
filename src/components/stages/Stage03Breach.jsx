@@ -4,8 +4,8 @@ import { useLang } from '../../lib/i18n'
 import { sfx } from '../../lib/sound'
 
 const EASE = [0.22, 1, 0.36, 1]
-const DANGER = '#d4485f'
-const GOLD = '#c9a55c'
+const DANGER = '#c8143f'
+const GOLD = '#d4af37'
 
 // Ağ topolojisi (viewBox 600x430). Sıra = enfeksiyonun yayılma sırası.
 const NODES = [
@@ -121,7 +121,7 @@ export default function Stage03Breach() {
             <svg viewBox="0 0 600 430" className="h-auto w-full" role="img" aria-label={t('Zararlının ağda yayılması', 'Malware spreading across the network')}>
               {/* Statik bağlantılar */}
               {EDGES.map(([a, b]) => (
-                <line key={`${a}-${b}`} x1={byId[a].x} y1={byId[a].y} x2={byId[b].x} y2={byId[b].y} stroke="#26315a" strokeWidth="1" />
+                <line key={`${a}-${b}`} x1={byId[a].x} y1={byId[a].y} x2={byId[b].x} y2={byId[b].y} stroke="#3a3170" strokeWidth="1" />
               ))}
 
               {/* Enfekte bağlantılar + akan paket */}
@@ -177,7 +177,7 @@ export default function Stage03Breach() {
                       className="font-mono"
                       fontSize="11"
                       letterSpacing="1.5"
-                      fill={infected ? '#ece6d8' : '#8d93ad'}
+                      fill={infected ? '#ece6d8' : '#b7bbd2'}
                     >
                       {t(n.tr, n.en).toLocaleUpperCase(t('tr-TR', 'en-US'))}
                     </text>

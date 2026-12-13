@@ -14,11 +14,11 @@ function useViewport() {
 }
 
 const ARC_LIFETIME = 4000
-const SAFE = '#46b58f'
-const GOLD = '#c9a55c'
-const PLUM = '#6d4fb3'
+const SAFE = '#2ed39a'
+const GOLD = '#d4af37'
+const PLUM = '#7b4fd6'
 // Saldırı yayları: kırmızı tonları ağırlıklı, bazıları uyarı sarısı
-const ATTACK_COLORS = ['#d4485f', '#d4485f', '#d4485f', GOLD, PLUM]
+const ATTACK_COLORS = ['#c8143f', '#c8143f', '#c8143f', GOLD, PLUM]
 
 // Her hikâye aşamasında kameranın nereye bakacağı: dünya bir "kamera operatörü" gibi hikâyeyi takip eder
 const CAMERA = {
@@ -40,7 +40,7 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
   const [rings, setRings] = useState([])
 
   const material = useMemo(
-    () => new THREE.MeshPhongMaterial({ color: '#1b0a17', emissive: '#4a0f24', emissiveIntensity: 0.45, shininess: 24, specular: new THREE.Color('#c9a55c') }),
+    () => new THREE.MeshPhongMaterial({ color: '#1b0a17', emissive: '#4a0f24', emissiveIntensity: 0.45, shininess: 24, specular: new THREE.Color('#d4af37') }),
     []
   )
 
@@ -56,7 +56,7 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
     const N = isMobile ? 1200 : 3000
     const pos = new Float32Array(N * 3)
     const col = new Float32Array(N * 3)
-    const gold = new THREE.Color('#e8cf8f'), bordo = new THREE.Color('#d4485f'), white = new THREE.Color('#ece6d8')
+    const gold = new THREE.Color('#ffd966'), bordo = new THREE.Color('#c8143f'), white = new THREE.Color('#ece6d8')
     for (let i = 0; i < N; i++) {
       const r = 500 + Math.random() * 600
       const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1)
@@ -74,16 +74,16 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
 
     // Yörünge halkaları: ince altın + bordo, eğik
     const ringMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false })
-    const ring1 = new THREE.Mesh(new THREE.RingGeometry(128, 128.8, 160), ringMat('#c9a55c', 0.55))
-    const ring2 = new THREE.Mesh(new THREE.RingGeometry(146, 146.5, 160), ringMat('#d4485f', 0.35))
+    const ring1 = new THREE.Mesh(new THREE.RingGeometry(128, 128.8, 160), ringMat('#d4af37', 0.55))
+    const ring2 = new THREE.Mesh(new THREE.RingGeometry(146, 146.5, 160), ringMat('#c8143f', 0.35))
     ring1.rotation.set(Math.PI / 2.3, 0.3, 0)
     ring2.rotation.set(Math.PI / 1.8, -0.4, 0)
     group.add(ring1, ring2)
 
     // Bordo kenar ışığı: kürenin bir yanı şarap rengi parlar
-    const rim = new THREE.PointLight('#d4485f', 2.2, 0, 0)
+    const rim = new THREE.PointLight('#c8143f', 2.2, 0, 0)
     rim.position.set(-260, 120, -180)
-    const fill = new THREE.PointLight('#c9a55c', 0.8, 0, 0)
+    const fill = new THREE.PointLight('#d4af37', 0.8, 0, 0)
     fill.position.set(240, -60, 260)
     group.add(rim, fill)
     scene.add(group)
@@ -174,13 +174,13 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
       backgroundColor="rgba(0,0,0,0)"
       globeMaterial={material}
       showAtmosphere
-      atmosphereColor={phase === 'savunma' ? SAFE : '#c2304f'}
+      atmosphereColor={phase === 'savunma' ? SAFE : '#b0103a'}
       atmosphereAltitude={0.32}
       hexPolygonsData={countries}
       hexPolygonResolution={3}
       hexPolygonMargin={0.62}
       hexPolygonUseDots
-      hexPolygonColor={() => 'rgba(232,207,143,0.85)'}
+      hexPolygonColor={() => 'rgba(255, 217, 102,0.85)'}
       arcsData={arcs}
       arcColor={(d) => ['rgba(236,230,216,0.12)', d.color]}
       arcStroke={1.4}
@@ -200,8 +200,8 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
       htmlElement={() => {
         const el = document.createElement('div')
         el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;transform:translate(-5px,-50%);pointer-events:none">
-          <span style="width:9px;height:9px;border:1px solid ${GOLD};background:rgba(201,165,92,.35);box-shadow:0 0 10px ${GOLD}"></span>
-          <span style="font:500 11px 'IBM Plex Mono',monospace;background:#070d1f;color:${GOLD};padding:3px 8px;border:1px solid rgba(201,165,92,.6);letter-spacing:.2em">ELAZIĞ</span></div>`
+          <span style="width:9px;height:9px;border:1px solid ${GOLD};background:rgba(212, 175, 55,.35);box-shadow:0 0 10px ${GOLD}"></span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;background:#070d1f;color:${GOLD};padding:3px 8px;border:1px solid rgba(212, 175, 55,.6);letter-spacing:.2em">ELAZIĞ</span></div>`
         return el
       }}
     />

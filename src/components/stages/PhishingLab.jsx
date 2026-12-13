@@ -291,7 +291,7 @@ function Seg({ p, revealed, light, reduce }) {
   const text = t(p.t)
   if (!revealed || !p.flag) return <span>{text}</span>
   const bad = p.flag === 'bad'
-  const tint = bad ? 'rgba(212,72,95,.16)' : 'rgba(70,181,143,.16)'
+  const tint = bad ? 'rgba(200, 20, 63,.16)' : 'rgba(70,181,143,.16)'
   const delay = reduce ? 0 : (p.n ?? 0) * 0.12
   return (
     <motion.span
