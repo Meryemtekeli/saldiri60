@@ -1,3 +1,4 @@
+import BgVideo from './BgVideo'
 import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence, useInView, useReducedMotion } from 'framer-motion'
 import { randomAttack } from '../data/cities'
@@ -203,7 +204,8 @@ export default function SocDashboard() {
   const typeLabel = (k) => (TYPES[k] ? t(TYPES[k].tr, TYPES[k].en) : k)
 
   return (
-    <section id="soc" ref={sectionRef} className="relative z-10 px-6 py-24 md:px-12 md:py-32">
+    <section id="soc" ref={sectionRef} className="isolate overflow-hidden relative z-10 px-6 py-24 md:px-12 md:py-32">
+      <BgVideo name="tunnel" opacity={0.45} />
       <div className="mx-auto max-w-6xl">
         {/* Başlık bloğu */}
         <div className="max-w-2xl">

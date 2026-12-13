@@ -1,3 +1,4 @@
+import BgVideo from './BgVideo'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useLang } from '../lib/i18n'
@@ -74,10 +75,11 @@ export default function BootIntro({ onDone }) {
           key="boot"
           role="dialog"
           aria-label={t('Açılış animasyonu', 'Intro animation')}
-          className="fixed inset-0 z-[100] overflow-hidden bg-ink"
+          className="isolate fixed inset-0 z-[100] overflow-hidden bg-ink"
           exit={{ opacity: 0, filter: 'blur(8px)' }}
           transition={{ duration: 0.9, ease: EASE }}
         >
+          <BgVideo name="globe" opacity={0.7} />
           <div className="grid-bg absolute inset-0 opacity-60" aria-hidden />
           {/* Yavaş yatay tarama çizgisi */}
           <motion.div

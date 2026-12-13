@@ -158,3 +158,23 @@ body {
 .grid-bg { background-image: linear-gradient(rgba(212,175,55,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(212,175,55,.10) 1px, transparent 1px); }
 .live-dot { background: #ff2d55; box-shadow: 0 0 12px #ff2d55; }
 .section-alt, .paper { background: linear-gradient(180deg, rgba(128,0,32,.55) 0%, rgba(60,0,22,.75) 50%, rgba(12,20,51,.9) 100%) !important; }
+
+/* v2.3 çarpıcı tipografi */
+.display { font-weight: 500; letter-spacing: -0.03em; text-shadow: 0 0 50px rgba(176,16,58,.55), 0 2px 0 rgba(0,0,0,.4); }
+.display em {
+  font-weight: 600;
+  background: linear-gradient(100deg, #fff3c4 0%, #ffd966 30%, #d4af37 55%, #ffe9a3 75%, #b8860b 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 22px rgba(255,217,102,.45));
+  background-size: 200% 100%; animation: gold-sheen 6s ease-in-out infinite;
+}
+@keyframes gold-sheen { 0%,100% { background-position: 0% 50% } 50% { background-position: 100% 50% } }
+.kicker { font-weight: 600; letter-spacing: .26em; }
+section p { color: rgba(236,230,216,.92); }
+.panel { border-color: rgba(255,217,102,.45); }
+@media (prefers-reduced-motion: reduce) { .display em { animation: none; } }
+.display em.em-danger {
+  background: linear-gradient(100deg, #ff6b88 0%, #e0204f 40%, #a0102f 70%, #ff4d6d 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 22px rgba(224,32,79,.6)); background-size: 200% 100%;
+}

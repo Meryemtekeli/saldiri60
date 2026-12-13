@@ -1,3 +1,4 @@
+import BgVideo from '../BgVideo'
 import { useEffect, useRef, useState } from 'react'
 import { motion, useInView, useReducedMotion } from 'framer-motion'
 import { useLang } from '../../lib/i18n'
@@ -48,7 +49,8 @@ export default function Stage04Defense() {
   }, [inView, reduce])
 
   return (
-    <section id="savunma" className="section-alt relative px-6 py-24 md:px-12 md:py-32">
+    <section id="savunma" className="isolate overflow-hidden section-alt relative px-6 py-24 md:px-12 md:py-32">
+      <BgVideo name="shield" opacity={0.55} />
       <div className="mx-auto grid max-w-6xl items-start gap-12 md:grid-cols-12">
         <motion.div
           className="md:col-span-5"

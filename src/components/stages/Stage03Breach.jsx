@@ -74,7 +74,7 @@ export default function Stage03Breach() {
           <h2 className="display mt-6 text-4xl md:text-6xl">
             {t('Bir tık.', 'One click.')}
             <br />
-            <em style={{ color: DANGER }}>{t('Sekiz cihaz.', 'Eight devices.')}</em>
+            <em className="em-danger">{t('Sekiz cihaz.', 'Eight devices.')}</em>
           </h2>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-paper/80 md:text-lg">
             {t(
