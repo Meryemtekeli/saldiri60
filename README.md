@@ -4,7 +4,7 @@
 
 **Bir siber saldırıyı 3D dünya üzerinde, saniye saniye izle — sonra sıra sende.**
 
-🔗 **Canlı site:** _YAYIN_LINKI_BURAYA_
+🔗 **Canlı site:** **[main.dvdwmnz5jeetl.amplifyapp.com](https://main.dvdwmnz5jeetl.amplifyapp.com)** (AWS Amplify Hosting)
 
 ![React](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
