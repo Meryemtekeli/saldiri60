@@ -36,25 +36,28 @@ export default function StoryTimer({ targetRef, phase }) {
   }
 
   return (
-    <nav aria-label={t('Üst menü ve saldırı zaman çizelgesi', 'Top bar and attack timeline')} className="fixed inset-x-0 top-0 z-50 bg-ink">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 md:gap-6 md:px-10">
-        <a href="#giris" className="flex items-center gap-2" aria-label={t('Başa dön', 'Back to top')}>
-          <span className="h-4 w-4 bg-hazard" aria-hidden />
-          <span className="display text-2xl leading-none text-paper">SALDIRI/60</span>
+    <nav
+      aria-label={t('Üst menü ve saldırı zaman çizelgesi', 'Top bar and attack timeline')}
+      className="fixed inset-x-0 top-0 z-50 border-b border-line bg-ink/80 backdrop-blur-sm"
+    >
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 md:gap-8 md:px-12">
+        <a href="#giris" className="flex items-center gap-2.5" aria-label={t('Başa dön', 'Back to top')}>
+          <span className="grid h-7 w-7 place-items-center border border-gold/60 font-mono text-[11px] text-gold" aria-hidden>60</span>
+          <span className="display hidden text-lg text-paper sm:inline">Saldırı/60</span>
         </a>
 
         {inStory && (
           <>
-            <span className={`font-mono text-lg font-extrabold tabular-nums md:text-xl ${danger ? 'text-danger' : 'text-safe'}`}>
-              00:{String(sec).padStart(2, '0')}
+            <span className={`font-mono text-sm tabular-nums tracking-wider ${danger ? 'text-danger' : 'text-safe'}`}>
+              T+00:{String(sec).padStart(2, '0')}
             </span>
-            <ol className="hidden items-stretch lg:flex">
+            <ol className="hidden items-center gap-6 lg:flex">
               {STAGES.map((s) => (
                 <li key={s.id}>
                   <a
                     href={`#${s.id}`}
-                    className={`kicker block border-2 px-3 py-1.5 transition-colors ${
-                      active.id === s.id ? 'border-hazard bg-hazard text-ink' : 'border-transparent text-paper/50 hover:text-paper'
+                    className={`block border-b py-1 font-mono text-[11px] tracking-[0.22em] transition-colors ${
+                      active.id === s.id ? 'border-gold text-gold' : 'border-transparent text-mute hover:text-paper'
                     }`}
                   >
                     {upper(t(s.tr, s.en))}
@@ -62,47 +65,44 @@ export default function StoryTimer({ targetRef, phase }) {
                 </li>
               ))}
             </ol>
-            <span className="kicker text-paper/70 lg:hidden">{upper(t(active.tr, active.en))}</span>
+            <span className="font-mono text-[11px] tracking-[0.22em] text-gold lg:hidden">{upper(t(active.tr, active.en))}</span>
           </>
         )}
 
-        <div className="ml-auto flex items-center gap-2">
-          <div className="flex border-2 border-paper" role="group" aria-label={t('Dil', 'Language')}>
-            {['tr', 'en'].map((l) => (
-              <button
-                key={l}
-                type="button"
-                onClick={() => { setLang(l); sfx.click() }}
-                aria-pressed={lang === l}
-                className={`kicker min-h-9 px-2.5 ${lang === l ? 'bg-hazard text-ink' : 'text-paper hover:bg-paper/10'}`}
-              >
-                {l.toUpperCase()}
-              </button>
+        <div className="ml-auto flex items-center gap-4 font-mono text-[11px] tracking-[0.2em]">
+          <div className="flex items-center" role="group" aria-label={t('Dil', 'Language')}>
+            {['tr', 'en'].map((l, i) => (
+              <span key={l} className="flex items-center">
+                {i > 0 && <span className="px-1 text-line" aria-hidden>·</span>}
+                <button
+                  type="button"
+                  onClick={() => { setLang(l); sfx.click() }}
+                  aria-pressed={lang === l}
+                  className={`min-h-11 px-1.5 transition-colors ${lang === l ? 'text-gold' : 'text-mute hover:text-paper'}`}
+                >
+                  {l.toUpperCase()}
+                </button>
+              </span>
             ))}
           </div>
           <button
             type="button"
             onClick={toggleSound}
             aria-pressed={soundOn}
-            className={`kicker flex min-h-9 items-center gap-2 border-2 px-2.5 ${soundOn ? 'border-hazard bg-hazard text-ink' : 'border-paper text-paper hover:bg-paper/10'}`}
+            aria-label={soundOn ? t('Sesi kapat', 'Mute sound') : t('Sesi aç', 'Turn sound on')}
+            className={`flex min-h-11 items-center gap-1.5 transition-colors ${soundOn ? 'text-gold' : 'text-mute hover:text-paper'}`}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.5">
-              <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
-              {soundOn ? <path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14" /> : <path d="M17 9l5 6M22 9l-5 6" />}
-            </svg>
-            <span className="hidden sm:inline">{soundOn ? t('SES: AÇIK', 'SOUND: ON') : t('SES: KAPALI', 'SOUND: OFF')}</span>
+            {t('SES', 'SOUND')} <span aria-hidden>{soundOn ? '●' : '○'}</span>
           </button>
         </div>
       </div>
-      {/* Alt kenar: uyarı şeridi; hikâye sırasında üstünde ilerleme çubuğu */}
-      <div className="relative h-2 hazard-thin">
-        {inStory && (
-          <motion.div
-            style={{ scaleX: progress }}
-            className={`absolute inset-0 origin-left ${danger ? 'bg-hazard' : 'bg-safe'}`}
-          />
-        )}
-      </div>
+      {/* İlerleme çizgisi: hikâye boyunca 1px altın */}
+      {inStory && (
+        <motion.div
+          style={{ scaleX: progress }}
+          className={`absolute inset-x-0 -bottom-px h-px origin-left ${danger ? 'bg-gold' : 'bg-safe'}`}
+        />
+      )}
     </nav>
   )
 }

@@ -3,7 +3,7 @@ import { AnimatePresence, animate, motion, useReducedMotion } from 'framer-motio
 import { useLang } from '../lib/i18n'
 import { sfx } from '../lib/sound'
 
-const EASE = [0.2, 0.8, 0.2, 1]
+const EASE = [0.22, 1, 0.36, 1]
 
 // Her seçenek 0 / 50 / 100 puan; toplam skor ortalamadır (0–100)
 const QUESTIONS = [
@@ -106,9 +106,9 @@ const QUESTIONS = [
 ]
 
 const LEVELS = {
-  critical: { tr: 'Kritik', en: 'Critical', color: '#ff3b30', cls: 'text-danger' },
-  medium: { tr: 'Orta', en: 'Medium', color: '#ffd400', cls: 'text-ink' },
-  strong: { tr: 'Güçlü', en: 'Strong', color: '#00d26a', cls: 'text-safe' },
+  critical: { tr: 'Kritik', en: 'Critical', color: '#d4485f', cls: 'text-danger' },
+  medium: { tr: 'Orta', en: 'Moderate', color: '#c9a55c', cls: 'text-gold' },
+  strong: { tr: 'Güçlü', en: 'Strong', color: '#46b58f', cls: 'text-safe' },
 }
 function levelOf(score) {
   if (score < 40) return LEVELS.critical
@@ -116,6 +116,7 @@ function levelOf(score) {
   return LEVELS.strong
 }
 
+// Paylaşım kartı: lacivert zemin, ince altın çerçeve ve köşe braketleri, serif skor
 function drawShareCard(score, level, lang) {
   const en = lang === 'en'
   const S = 1080
@@ -123,84 +124,96 @@ function drawShareCard(score, level, lang) {
   c.width = S
   c.height = S
   const ctx = c.getContext('2d')
-  const DISPLAY = '"Archivo", "Arial Narrow", sans-serif'
-  const MONO = '"JetBrains Mono", monospace'
+  const SERIF = '"Fraunces", Georgia, "Times New Roman", serif'
+  const MONO = '"IBM Plex Mono", ui-monospace, monospace'
+  const GOLD = '#c9a55c'
+  const GOLD2 = '#e8cf8f'
+  const PAPER = '#ece6d8'
 
-  ctx.fillStyle = '#0a0a0a'
+  ctx.fillStyle = '#070d1f'
+  ctx.fillRect(0, 0, S, S)
+  // Hafif mor ve bordo ışık
+  const g1 = ctx.createRadialGradient(S * 0.85, 0, 0, S * 0.85, 0, S * 0.8)
+  g1.addColorStop(0, 'rgba(109,79,179,0.22)')
+  g1.addColorStop(1, 'rgba(109,79,179,0)')
+  ctx.fillStyle = g1
+  ctx.fillRect(0, 0, S, S)
+  const g2 = ctx.createRadialGradient(0, S, 0, 0, S, S * 0.7)
+  g2.addColorStop(0, 'rgba(140,29,51,0.22)')
+  g2.addColorStop(1, 'rgba(140,29,51,0)')
+  ctx.fillStyle = g2
   ctx.fillRect(0, 0, S, S)
 
-  // Üst ve alt çapraz uyarı şeritleri
-  const stripe = (y, h) => {
-    ctx.save()
+  // Hafif ızgara
+  ctx.strokeStyle = 'rgba(201,165,92,0.05)'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  for (let x = 0; x <= S; x += 54) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, S) }
+  for (let y = 0; y <= S; y += 54) { ctx.moveTo(0, y + 0.5); ctx.lineTo(S, y + 0.5) }
+  ctx.stroke()
+
+  // İnce altın çerçeve + köşe braketleri
+  const m = 60
+  ctx.strokeStyle = 'rgba(201,165,92,0.45)'
+  ctx.lineWidth = 1.5
+  ctx.strokeRect(m, m, S - 2 * m, S - 2 * m)
+  ctx.strokeStyle = GOLD
+  ctx.lineWidth = 3
+  const b = 44
+  const corners = [[m, m, 1, 1], [S - m, m, -1, 1], [m, S - m, 1, -1], [S - m, S - m, -1, -1]]
+  for (const [x, y, dx, dy] of corners) {
     ctx.beginPath()
-    ctx.rect(0, y, S, h)
-    ctx.clip()
-    ctx.fillStyle = '#ffd400'
-    ctx.fillRect(0, y, S, h)
-    ctx.fillStyle = '#0a0a0a'
-    for (let x = -h; x < S + h; x += 64) {
-      ctx.beginPath()
-      ctx.moveTo(x, y + h)
-      ctx.lineTo(x + 32, y + h)
-      ctx.lineTo(x + 32 + h, y)
-      ctx.lineTo(x + h, y)
-      ctx.closePath()
-      ctx.fill()
-    }
-    ctx.restore()
+    ctx.moveTo(x, y + dy * b); ctx.lineTo(x, y); ctx.lineTo(x + dx * b, y)
+    ctx.stroke()
   }
-  stripe(0, 70)
-  stripe(S - 70, 70)
 
   ctx.textBaseline = 'alphabetic'
   ctx.textAlign = 'left'
-  ctx.fillStyle = '#ffd400'
-  ctx.font = `800 30px ${MONO}`
-  ctx.fillText(en ? 'CYBER RESILIENCE CARD' : 'SİBER DİRENÇ KARTI', 80, 160)
+  ctx.fillStyle = GOLD
+  ctx.font = `500 24px ${MONO}`
+  ctx.fillText(en ? 'CYBER RESILIENCE ASSESSMENT' : 'SİBER DİRENÇ DEĞERLENDİRMESİ', 120, 170)
+  ctx.fillStyle = 'rgba(201,165,92,0.5)'
+  ctx.fillRect(120, 200, 80, 1.5)
 
-  // Dev dar kalın başlık
-  ctx.fillStyle = '#f2efe6'
-  ctx.font = `900 160px ${DISPLAY}`
-  const word = en ? 'ATTACK' : 'SALDIRI'
-  ctx.fillText(word, 72, 330)
-  ctx.fillStyle = '#ffd400'
-  ctx.fillText('/60', 72 + ctx.measureText(word).width + 8, 330)
+  // Skor
+  ctx.fillStyle = GOLD2
+  ctx.font = `400 340px ${SERIF}`
+  ctx.fillText(String(score), 110, 590)
+  const sw = ctx.measureText(String(score)).width
+  ctx.fillStyle = 'rgba(236,230,216,0.55)'
+  ctx.font = `400 64px ${SERIF}`
+  ctx.fillText('/100', 120 + sw, 590)
 
-  // Skor kutusu
-  ctx.strokeStyle = '#f2efe6'
-  ctx.lineWidth = 6
-  ctx.strokeRect(80, 400, S - 160, 400)
-  ctx.fillStyle = '#ffd400'
-  ctx.fillRect(96, 416, 24, 24)
+  // Ölçek
+  const sx = 120
+  const sy = 670
+  const sl = S - 240
+  const grad = ctx.createLinearGradient(sx, 0, sx + sl, 0)
+  grad.addColorStop(0, '#8c1d33')
+  grad.addColorStop(0.5, GOLD)
+  grad.addColorStop(1, '#46b58f')
+  ctx.fillStyle = grad
+  ctx.fillRect(sx, sy, sl, 6)
+  const px = sx + (sl * score) / 100
+  ctx.fillStyle = PAPER
+  ctx.fillRect(px - 1.5, sy - 18, 3, 42)
 
-  ctx.fillStyle = '#ffd400'
-  ctx.font = `900 300px ${DISPLAY}`
-  ctx.fillText(String(score), 120, 700)
-  ctx.fillStyle = '#f2efe6'
-  ctx.font = `800 36px ${MONO}`
-  ctx.fillText('/100', 120 + ctx.measureText(String(score)).width + 0, 700)
-
-  // Seviye damgası
-  ctx.save()
-  ctx.translate(760, 600)
-  ctx.rotate(-0.08)
-  ctx.strokeStyle = level.color
+  // Seviye
   ctx.fillStyle = level.color
-  ctx.lineWidth = 8
-  ctx.font = `900 72px ${DISPLAY}`
+  ctx.font = `600 30px ${MONO}`
   const lbl = (en ? level.en : level.tr).toLocaleUpperCase(en ? 'en-US' : 'tr-TR')
-  const lw = ctx.measureText(lbl).width
-  ctx.strokeRect(-lw / 2 - 24, -70, lw + 48, 100)
-  ctx.textAlign = 'center'
-  ctx.fillText(lbl, 0, 8)
-  ctx.restore()
+  ctx.fillText(`● ${en ? 'LEVEL' : 'SEVİYE'} · ${lbl}`, 120, 770)
 
   // Alt bilgi
+  ctx.fillStyle = PAPER
+  ctx.font = `400 54px ${SERIF}`
+  ctx.fillText(en ? 'Attack/60' : 'Saldırı/60', 120, 900)
+  ctx.fillStyle = 'rgba(236,230,216,0.6)'
+  ctx.font = `400 22px ${MONO}`
+  ctx.textAlign = 'right'
+  ctx.fillText(new Date().toLocaleDateString(en ? 'en-US' : 'tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), S - 120, 900)
   ctx.textAlign = 'left'
-  ctx.fillStyle = 'rgba(242,239,230,0.7)'
-  ctx.font = `600 28px ${MONO}`
-  ctx.fillText(new Date().toLocaleDateString(en ? 'en-US' : 'tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), 80, 880)
-  ctx.fillText(en ? 'How secure is your organization? Take the test.' : 'Kurumun ne kadar güvende? Testi sen de çöz.', 80, 930)
+  ctx.fillText(en ? 'How ready is your organization? Take the test.' : 'Kurumun ne kadar hazır? Testi sen de çöz.', 120, 950)
 
   const a = document.createElement('a')
   a.href = c.toDataURL('image/png')
@@ -208,7 +221,7 @@ function drawShareCard(score, level, lang) {
   a.click()
 }
 
-// Büyük yatay ölçek: bölgeli şerit + ilerleyen ibre + dev skor
+// Sonuç: serif dev skor, ince gradyan ölçek ve üzerinde ince ibre
 function ScoreScale({ score, level, reduce, t }) {
   const [shown, setShown] = useState(reduce ? score : 0)
 
@@ -223,33 +236,31 @@ function ScoreScale({ score, level, reduce, t }) {
 
   return (
     <div>
-      <div className="flex items-end justify-between gap-4">
-        <p className="display text-[6.5rem] leading-none tabular-nums text-ink md:text-[10rem]">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <p className="display text-8xl leading-none tabular-nums text-gold-2 md:text-9xl">
           {shown}
-          <span className="font-mono text-2xl font-extrabold tracking-normal text-ink/50 md:text-3xl">/100</span>
+          <span className="ml-2 text-3xl text-paper/50 md:text-4xl">/100</span>
         </p>
-        <p className={`stamp mb-4 text-2xl md:text-4xl ${level.cls}`} style={level === LEVELS.medium ? { background: '#ffd400' } : undefined}>
-          {t(level)}
+        <p className={`kicker mb-3 !text-[12px] ${level.cls}`}>
+          ● {t('Seviye', 'Level')} · {t(level)}
         </p>
       </div>
-      <div className="relative mt-6 pb-8">
-        {/* İbre */}
+      <div className="relative mt-10 pb-2">
         <motion.div
           aria-hidden="true"
-          className="absolute -top-5 z-10 -translate-x-1/2"
+          className="absolute -top-3 z-10 -translate-x-1/2"
           initial={{ left: reduce ? `${score}%` : '0%' }}
           animate={{ left: `${score}%` }}
           transition={{ duration: reduce ? 0 : 1.4, ease: EASE }}
         >
-          <div className="h-0 w-0 border-x-[10px] border-t-[14px] border-x-transparent border-t-ink" />
-          <div className="mx-auto h-14 w-[3px] bg-ink" />
+          <div className="mx-auto h-7 w-px bg-paper" />
         </motion.div>
-        <div className="grid h-10 grid-cols-[40fr_30fr_30fr] border-2 border-ink" role="img" aria-label={`${score}/100`}>
-          <div className="hazard-red border-r-2 border-ink" />
-          <div className="border-r-2 border-ink bg-hazard" />
-          <div className="bg-safe" />
-        </div>
-        <div className="mt-2 grid grid-cols-[40fr_30fr_30fr] font-mono text-[11px] font-semibold uppercase tracking-[0.15em] text-ink/70">
+        <div
+          className="h-1 w-full bg-gradient-to-r from-bordo via-gold to-safe"
+          role="img"
+          aria-label={`${score}/100`}
+        />
+        <div className="mt-3 grid grid-cols-[40fr_30fr_30fr] font-mono text-[10px] uppercase tracking-[0.18em] text-mute">
           <span>0 · {t(LEVELS.critical)}</span>
           <span>40 · {t(LEVELS.medium)}</span>
           <span>70 · {t(LEVELS.strong)}</span>
@@ -298,7 +309,7 @@ export default function RiskTest() {
     setStep(0)
   }
 
-  // Klavye: 1/2/3 ile seçim
+  // Klavye: 1/2/3 ile seçim (yalnızca bölüm ekrandayken)
   useEffect(() => {
     const onKey = (e) => {
       if (done) return
@@ -308,7 +319,6 @@ export default function RiskTest() {
         const section = document.getElementById('test')
         if (!section) return
         const rect = section.getBoundingClientRect()
-        // Sadece bölüm ekrandayken tepki ver
         if (rect.top < window.innerHeight * 0.6 && rect.bottom > window.innerHeight * 0.4) {
           choose(Number(e.key) - 1)
         }
@@ -327,7 +337,6 @@ export default function RiskTest() {
         .slice(0, 2)
     : []
 
-  // Sonuç ekranı açılınca sonuca göre ses
   useEffect(() => {
     if (!done) return
     if (score >= 70) sfx.success()
@@ -336,52 +345,47 @@ export default function RiskTest() {
   }, [done, score])
 
   const variants = {
-    enter: (d) => ({ opacity: 0, x: reduce ? 0 : d * 60 }),
+    enter: (d) => ({ opacity: 0, x: reduce ? 0 : d * 24 }),
     center: { opacity: 1, x: 0 },
-    exit: (d) => ({ opacity: 0, x: reduce ? 0 : d * -60 }),
+    exit: (d) => ({ opacity: 0, x: reduce ? 0 : d * -24 }),
   }
 
   const current = Math.min(step, QUESTIONS.length)
 
   return (
-    <section id="test" className="paper relative">
-      <div className="hazard-thin h-3 w-full" aria-hidden="true" />
-      <div className="mx-auto max-w-7xl px-6 py-20 md:px-10 md:py-28">
+    <section id="test" className="section-alt relative">
+      <div className="mx-auto max-w-6xl px-6 py-24 md:px-12 md:py-32">
         <div className="grid gap-8 md:grid-cols-12 md:items-end">
-          <div className="md:col-span-8">
-            <div className="flex items-end gap-5">
-              <span aria-hidden="true" className="display text-[7rem] leading-none text-ink md:text-[11rem]">06</span>
-              <p className="kicker mb-4 text-ink/70">{t('Test · 6 soru · 1 dakika', 'Test · 6 questions · 1 minute')}</p>
-            </div>
-            <h2 className="display mt-2 text-5xl text-ink sm:text-6xl md:text-8xl">
-              {t('Kurumun ne kadar', 'How secure is')}
-              <br />
-              <span className="bg-ink px-2 text-hazard">{t('güvende?', 'your org?')}</span>
+          <div className="md:col-span-7">
+            <p className="kicker">{t('Değerlendirme 06', 'Assessment 06')}</p>
+            <div className="mt-4 h-px w-16 bg-gold/50" aria-hidden="true" />
+            <h2 className="display mt-6 text-4xl text-paper md:text-6xl">
+              {lang === 'en' ? <>How <em>ready</em> is your organization?</> : <>Kurumun ne kadar <em>hazır?</em></>}
             </h2>
           </div>
-          <p className="max-w-prose text-lg leading-snug text-ink/70 md:col-span-4">
+          <p className="max-w-xl text-base leading-relaxed text-paper/80 md:col-span-5 md:text-lg">
             {t(
-              'Az önce izlediğin saldırı senin kurumunda olsaydı ne olurdu? Dürüst cevapla, skorunu ve önceliklerini gör.',
-              'What if the attack you just watched hit your organization? Answer honestly to see your score and priorities.'
+              'Az önce izlediğin saldırı senin kurumunda olsaydı? Altı soruyu dürüstçe yanıtla; skorunu ve ilk iki önceliğini gör.',
+              'What if the attack you just watched hit your organization? Answer six questions honestly to see your score and top two priorities.'
             )}
           </p>
         </div>
 
-        <div className="brut-card-paper mx-auto mt-12 max-w-4xl p-5 md:p-10">
-          {/* İlerleme: 6 kare */}
-          <div className="mb-8 flex items-center gap-4">
+        <div className="panel hud mx-auto mt-14 max-w-3xl p-6 md:p-10">
+          {/* İlerleme: 6 ince segment */}
+          <div className="mb-10 flex items-center gap-5">
             <div className="flex flex-1 gap-1.5" aria-hidden="true">
               {QUESTIONS.map((q, i) => (
                 <span
                   key={q.key}
-                  className={`h-4 flex-1 border-2 border-ink transition-colors ${
-                    i < current ? 'bg-ink' : i === current && !done ? 'bg-hazard' : 'bg-transparent'
+                  className={`h-[3px] flex-1 transition-colors duration-500 ${
+                    i < current ? 'bg-gold' : i === current && !done ? 'bg-gold-2/60' : 'bg-line'
                   }`}
                 />
               ))}
             </div>
-            <span className="font-mono text-sm font-extrabold tabular-nums text-ink">
-              {String(Math.min(step + (done ? 0 : 1), QUESTIONS.length)).padStart(2, '0')}/{String(QUESTIONS.length).padStart(2, '0')}
+            <span className="font-mono text-xs tabular-nums tracking-[0.18em] text-mute">
+              {String(Math.min(step + (done ? 0 : 1), QUESTIONS.length)).padStart(2, '0')} / {String(QUESTIONS.length).padStart(2, '0')}
             </span>
           </div>
 
@@ -395,38 +399,36 @@ export default function RiskTest() {
                   initial="enter"
                   animate="center"
                   exit="exit"
-                  transition={{ duration: reduce ? 0 : 0.35, ease: EASE }}
+                  transition={{ duration: reduce ? 0 : 0.45, ease: EASE }}
                 >
-                  <p className="kicker text-ink/60">{t(QUESTIONS[step].area)}</p>
-                  <h3 className="mt-3 text-2xl font-extrabold leading-tight text-ink md:text-3xl">{t(QUESTIONS[step].q)}</h3>
-                  <div className="mt-7 grid gap-3">
+                  <p className="kicker">{t(QUESTIONS[step].area)}</p>
+                  <h3 className="display mt-4 text-2xl leading-snug text-paper md:text-3xl">{t(QUESTIONS[step].q)}</h3>
+                  <div className="mt-8 grid gap-3">
                     {QUESTIONS[step].options.map((o, i) => (
                       <button
                         key={o.t.tr}
                         type="button"
                         onClick={() => choose(i)}
-                        className={`group flex min-h-14 w-full items-stretch border-2 border-ink text-left transition-colors hover:bg-ink hover:text-paper focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-hazard ${
-                          answers[step] === o.p ? 'bg-ink text-paper' : 'bg-transparent text-ink'
+                        className={`group flex min-h-14 w-full items-center gap-5 border px-5 py-3 text-left transition-colors duration-200 hover:border-gold focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-gold-2 ${
+                          answers[step] === o.p ? 'border-gold bg-gold/10' : 'border-line bg-transparent'
                         }`}
                       >
-                        <span className="grid w-14 shrink-0 place-items-center border-r-2 border-ink bg-hazard font-mono text-2xl font-extrabold text-ink">
-                          {i + 1}
-                        </span>
-                        <span className="flex items-center px-4 py-3 text-lg font-semibold">{t(o.t)}</span>
+                        <span className="font-mono text-xs tracking-[0.18em] text-gold">{String(i + 1).padStart(2, '0')}</span>
+                        <span className="text-base text-paper/90 group-hover:text-paper md:text-lg">{t(o.t)}</span>
                       </button>
                     ))}
                   </div>
-                  <div className="mt-6 flex items-center justify-between">
+                  <div className="mt-7 flex items-center justify-between">
                     <button
                       type="button"
                       onClick={back}
                       disabled={step === 0}
-                      className="min-h-11 font-mono text-sm font-semibold uppercase tracking-[0.15em] text-ink/70 hover:text-ink disabled:opacity-30"
+                      className="min-h-11 font-mono text-xs uppercase tracking-[0.18em] text-mute transition-colors hover:text-paper disabled:opacity-30"
                     >
                       ← {t('Geri', 'Back')}
                     </button>
-                    <span className="hidden font-mono text-xs uppercase tracking-[0.15em] text-ink/50 sm:inline">
-                      {t('Klavye', 'Keyboard')}: 1 · 2 · 3
+                    <span className="hidden font-mono text-[11px] uppercase tracking-[0.18em] text-mute sm:inline">
+                      {t('Klavye', 'Keyboard')} · 1 2 3
                     </span>
                   </div>
                 </motion.div>
@@ -438,34 +440,33 @@ export default function RiskTest() {
                   initial="enter"
                   animate="center"
                   exit="exit"
-                  transition={{ duration: reduce ? 0 : 0.4, ease: EASE }}
+                  transition={{ duration: reduce ? 0 : 0.5, ease: EASE }}
                 >
-                  <p className="kicker text-ink/60">{t('Siber direnç skorun', 'Your cyber resilience score')}</p>
-                  <ScoreScale score={score} level={level} reduce={reduce} t={t} />
+                  <p className="kicker">{t('Siber direnç skorun', 'Your cyber resilience score')}</p>
+                  <div className="mt-6">
+                    <ScoreScale score={score} level={level} reduce={reduce} t={t} />
+                  </div>
 
                   {weakest.length > 0 ? (
-                    <div className="mt-6 grid gap-5 md:grid-cols-2">
+                    <ol className="mt-10 border-t border-line">
                       {weakest.map((w, i) => (
-                        <motion.div
+                        <motion.li
                           key={w.key}
-                          initial={reduce ? { opacity: 0 } : { opacity: 0, clipPath: 'inset(0% 100% 0% 0%)' }}
-                          animate={reduce ? { opacity: 1 } : { opacity: 1, clipPath: 'inset(0% 0% 0% 0%)' }}
-                          transition={{ delay: reduce ? 0 : 0.9 + i * 0.15, duration: 0.5, ease: EASE }}
-                          className="flex border-2 border-ink bg-paper"
+                          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: reduce ? 0 : 1 + i * 0.15, duration: 0.6, ease: EASE }}
+                          className="grid grid-cols-[auto_1fr] gap-5 border-b border-line py-5"
                         >
-                          <span className="display grid w-16 shrink-0 place-items-center border-r-2 border-ink bg-ink text-5xl text-hazard">
-                            {i + 1}
-                          </span>
-                          <div className="p-4">
-                            <p className="kicker text-danger">{t('Öncelik', 'Priority')} {i + 1}</p>
-                            <h4 className="mt-1 text-xl font-extrabold text-ink">{t(w.area)}</h4>
-                            <p className="mt-2 leading-snug text-ink/70">{t(w.tip)}</p>
+                          <span className="font-mono text-xs tracking-[0.18em] text-gold">{String(i + 1).padStart(2, '0')}</span>
+                          <div>
+                            <p className="text-lg text-paper">{t(w.area)}</p>
+                            <p className="mt-1 leading-relaxed text-paper/70">{t(w.tip)}</p>
                           </div>
-                        </motion.div>
+                        </motion.li>
                       ))}
-                    </div>
+                    </ol>
                   ) : (
-                    <p className="mt-6 text-lg font-semibold text-ink">
+                    <p className="mt-10 border-t border-line pt-6 text-lg text-paper/85">
                       {t(
                         'Tüm alanlarda güçlüsün. Bu seviyeyi korumak için düzenli test etmeyi unutma.',
                         "You're strong in every area. Keep testing regularly to stay there."
@@ -473,15 +474,15 @@ export default function RiskTest() {
                     </p>
                   )}
 
-                  <div className="mt-8 flex flex-wrap gap-4">
+                  <div className="mt-9 flex flex-wrap gap-4">
                     <button
                       type="button"
                       onClick={() => { sfx.click(); drawShareCard(score, level, lang) }}
-                      className="brut-btn min-h-11 text-lg !shadow-[5px_5px_0_#0a0a0a]"
+                      className="btn min-h-11"
                     >
                       ↓ {t('Kartı indir', 'Download card')}
                     </button>
-                    <button type="button" onClick={restart} className="brut-btn-ghost min-h-11 text-lg text-ink hover:!bg-ink hover:!text-paper">
+                    <button type="button" onClick={restart} className="btn-ghost min-h-11">
                       ↻ {t('Tekrar başla', 'Start over')}
                     </button>
                   </div>

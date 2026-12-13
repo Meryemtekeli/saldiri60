@@ -6,10 +6,10 @@ import { sfx } from '../lib/sound'
 const DURATION = 30 // saniye
 const MAX_LIVES = 3
 const TYPES = [
-  { label: { tr: 'OLTALAMA', en: 'PHISHING' }, color: '#ff3b30' },
-  { label: { tr: 'DDOS', en: 'DDOS' }, color: '#ffd400' },
-  { label: { tr: 'ZARARLI', en: 'MALWARE' }, color: '#f2efe6' },
-  { label: { tr: 'PORT TARAMA', en: 'PORT SCAN' }, color: '#ff8a00' },
+  { label: { tr: 'OLTALAMA', en: 'PHISHING' }, color: '#d4485f' },
+  { label: { tr: 'DDOS', en: 'DDOS' }, color: '#c9a55c' },
+  { label: { tr: 'ZARARLI', en: 'MALWARE' }, color: '#8f72d6' },
+  { label: { tr: 'PORT TARAMA', en: 'PORT SCAN' }, color: '#e8cf8f' },
 ]
 const TITLES = [
   { min: 90, tr: 'Siber Kalkan', en: 'Cyber Shield' },
@@ -18,7 +18,7 @@ const TITLES = [
   { min: 0, tr: 'Stajyer', en: 'Intern' },
 ]
 const BEST_KEY = 'saldiri60-best'
-const EASE = [0.2, 0.8, 0.2, 1]
+const EASE = [0.22, 1, 0.36, 1]
 
 function readBest() {
   try { return Number(localStorage.getItem(BEST_KEY)) || 0 } catch { return 0 }
@@ -29,7 +29,7 @@ function writeBest(v) {
 const titleFor = (pct) => TITLES.find((x) => pct >= x.min)
 
 function newGame() {
-  return { packets: [], bursts: [], score: 0, lives: MAX_LIVES, blocked: 0, total: 0, start: 0, lastSpawn: 0, flash: 0, nextId: 0 }
+  return { packets: [], bursts: [], waves: [], score: 0, lives: MAX_LIVES, blocked: 0, total: 0, start: 0, lastSpawn: 0, flash: 0, nextId: 0 }
 }
 
 export default function DefenseGame() {
@@ -135,10 +135,13 @@ export default function DefenseGame() {
             g.packets.splice(i, 1)
             g.lives -= 1
             g.total += 1
-            g.flash = 1
+            g.waves.push({ t: 0 })
             sfx.hit()
             continue
           }
+          p.trail = p.trail || []
+          p.trail.push({ x: p.x, y: p.y })
+          if (p.trail.length > 10) p.trail.shift()
           p.x += (dx / dist) * p.speed * dt
           p.y += (dy / dist) * p.speed * dt
         }
@@ -151,93 +154,125 @@ export default function DefenseGame() {
         if (timeLeft <= 0 || g.lives <= 0) finish()
       }
 
-      // Çizim
+      // Çizim: operasyon konsolu — lacivert zemin, hafif altın ızgara, radar
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.fillStyle = '#0a0a0a'
+      ctx.fillStyle = '#070d1f'
       ctx.fillRect(0, 0, w, h)
 
-      // İnce kare ızgara
-      ctx.strokeStyle = 'rgba(242, 239, 230, 0.06)'
+      // Çok hafif altın ızgara
+      ctx.strokeStyle = 'rgba(201, 165, 92, 0.05)'
       ctx.lineWidth = 1
-      const step = 32
+      const step = 48
       ctx.beginPath()
       for (let x = (cx % step); x < w; x += step) { ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, h) }
       for (let y = (cy % step); y < h; y += step) { ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(w, Math.round(y) + 0.5) }
       ctx.stroke()
 
-      // Köşeli radar halkaları (kareler)
-      ctx.lineWidth = 1.5
-      for (let i = 1; i <= 4; i++) {
-        const s = coreR * 2.2 * i
-        ctx.strokeStyle = `rgba(255, 212, 0, ${0.28 - i * 0.05})`
-        ctx.strokeRect(cx - s, cy - s, s * 2, s * 2)
+      // Eş merkezli ince halkalar
+      const ringGap = coreR * 2.4
+      ctx.lineWidth = 1
+      ctx.strokeStyle = '#26315a'
+      for (let i = 1; i <= 5; i++) {
+        ctx.beginPath()
+        ctx.arc(cx, cy, ringGap * i, 0, Math.PI * 2)
+        ctx.stroke()
       }
-      // Tarama çizgisi
-      const sweep = (now / 1400) % 1
-      const sweepS = coreR * 2.2 * 4 * sweep
-      ctx.strokeStyle = `rgba(255, 212, 0, ${0.35 * (1 - sweep)})`
-      ctx.lineWidth = 2
-      ctx.strokeRect(cx - sweepS, cy - sweepS, sweepS * 2, sweepS * 2)
+      // Eksen çizgileri
+      ctx.strokeStyle = 'rgba(38, 49, 90, 0.7)'
+      ctx.beginPath()
+      ctx.moveTo(cx - ringGap * 5, cy); ctx.lineTo(cx + ringGap * 5, cy)
+      ctx.moveTo(cx, cy - ringGap * 5); ctx.lineTo(cx, cy + ringGap * 5)
+      ctx.stroke()
 
-      // Elazığ çekirdeği: dönen sarı elmas
-      const pulse = 1 + Math.sin(now / 300) * 0.06
-      ctx.save()
-      ctx.translate(cx, cy)
-      ctx.rotate(now / 1600)
-      const cs = coreR * 0.8 * pulse
-      ctx.fillStyle = '#ffd400'
-      ctx.fillRect(-cs, -cs, cs * 2, cs * 2)
-      ctx.strokeStyle = '#ffd400'
-      ctx.lineWidth = 2
-      ctx.strokeRect(-cs * 1.6, -cs * 1.6, cs * 3.2, cs * 3.2)
-      ctx.restore()
-      ctx.fillStyle = '#0a0a0a'
-      ctx.fillRect(cx - 4, cy - 4, 8, 8)
-      ctx.fillStyle = '#f2efe6'
-      ctx.font = '800 12px "JetBrains Mono", monospace'
+      // Dönen tarama sektörü (radar), düşük opaklık
+      const ang = (now / 2600) * Math.PI * 2
+      const sweepR = ringGap * 5
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, sweepR)
+      grad.addColorStop(0, 'rgba(201, 165, 92, 0.16)')
+      grad.addColorStop(1, 'rgba(201, 165, 92, 0)')
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      ctx.moveTo(cx, cy)
+      ctx.arc(cx, cy, sweepR, ang - 0.55, ang)
+      ctx.closePath()
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(201, 165, 92, 0.35)'
+      ctx.beginPath()
+      ctx.moveTo(cx, cy)
+      ctx.lineTo(cx + Math.cos(ang) * sweepR, cy + Math.sin(ang) * sweepR)
+      ctx.stroke()
+
+      // İsabet dalgaları: merkez halkada bordo dalga
+      for (let i = g.waves.length - 1; i >= 0; i--) {
+        const wv = g.waves[i]
+        wv.t += dt * 1.4
+        if (wv.t >= 1) { g.waves.splice(i, 1); continue }
+        ctx.strokeStyle = `rgba(212, 72, 95, ${0.8 * (1 - wv.t)})`
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.arc(cx, cy, coreR + wv.t * ringGap * 3, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+
+      // Elazığ çekirdeği: ince altın halka + içte küçük dolu altın daire
+      const pulse = 1 + Math.sin(now / 420) * 0.05
+      const hurt = g.waves.length > 0
+      ctx.strokeStyle = hurt ? '#d4485f' : '#c9a55c'
+      ctx.lineWidth = 1.2
+      ctx.beginPath()
+      ctx.arc(cx, cy, coreR * pulse, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.fillStyle = hurt ? '#d4485f' : '#e8cf8f'
+      ctx.beginPath()
+      ctx.arc(cx, cy, coreR * 0.32, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = 'rgba(236, 230, 216, 0.75)'
+      ctx.font = '500 11px "IBM Plex Mono", monospace'
       ctx.textAlign = 'center'
-      ctx.fillText(langRef.current === 'en' ? 'ELAZIG' : 'ELAZIĞ', cx, cy + coreR * 2.1)
+      ctx.fillText(langRef.current === 'en' ? 'ELAZIG · 38.68N 39.22E' : 'ELAZIĞ · 38.68K 39.22D', cx, cy + coreR + 22)
 
-      // Saldırı paketleri: kare piksel + mono etiket
+      // Saldırı paketleri: küçük daire + kısa iz + mono etiket
       const lg = langRef.current
       for (const p of g.packets) {
+        const tr = p.trail || []
+        for (let k = 0; k < tr.length; k++) {
+          ctx.globalAlpha = (k / tr.length) * 0.45
+          ctx.fillStyle = p.color
+          ctx.beginPath()
+          ctx.arc(tr[k].x, tr[k].y, 1.6, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.globalAlpha = 1
         ctx.fillStyle = p.color
-        ctx.fillRect(Math.round(p.x) - 6, Math.round(p.y) - 6, 12, 12)
-        ctx.strokeStyle = '#0a0a0a'
-        ctx.lineWidth = 2
-        ctx.strokeRect(Math.round(p.x) - 6, Math.round(p.y) - 6, 12, 12)
-        ctx.fillStyle = p.color
-        ctx.font = '700 10px "JetBrains Mono", monospace'
-        ctx.fillText(p.label[lg] ?? p.label.tr, p.x, p.y - 13)
-      }
-
-      // Engelleme patlamaları: genişleyen kare çerçeve
-      for (let i = g.bursts.length - 1; i >= 0; i--) {
-        const b = g.bursts[i]
-        b.t += dt * 2.5
-        if (b.t >= 1) { g.bursts.splice(i, 1); continue }
-        const s = 8 + b.t * 30
-        ctx.globalAlpha = 1 - b.t
-        ctx.strokeStyle = '#ffd400'
-        ctx.lineWidth = 3
-        ctx.strokeRect(b.x - s, b.y - s, s * 2, s * 2)
-        ctx.fillStyle = '#ffd400'
-        ctx.font = '800 14px "JetBrains Mono", monospace'
-        ctx.fillText('+10', b.x, b.y - 22 - b.t * 20)
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = p.color
+        ctx.globalAlpha = 0.35
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, 9, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.globalAlpha = 0.85
+        ctx.font = '500 10px "IBM Plex Mono", monospace'
+        ctx.fillText(p.label[lg] ?? p.label.tr, p.x, p.y - 15)
         ctx.globalAlpha = 1
       }
 
-      // Hasar flaşı: kenarlarda kırmızı çerçeve
-      if (g.flash > 0) {
-        const fw = 18 * g.flash
-        ctx.fillStyle = `rgba(255, 59, 48, ${0.85 * g.flash})`
-        ctx.fillRect(0, 0, w, fw)
-        ctx.fillRect(0, h - fw, w, fw)
-        ctx.fillRect(0, 0, fw, h)
-        ctx.fillRect(w - fw, 0, fw, h)
-        ctx.fillStyle = `rgba(255, 59, 48, ${0.12 * g.flash})`
-        ctx.fillRect(0, 0, w, h)
-        g.flash = Math.max(0, g.flash - dt * 3)
+      // Engelleme: altın genişleyen halka + "+10"
+      for (let i = g.bursts.length - 1; i >= 0; i--) {
+        const b = g.bursts[i]
+        b.t += dt * 2.2
+        if (b.t >= 1) { g.bursts.splice(i, 1); continue }
+        ctx.globalAlpha = 1 - b.t
+        ctx.strokeStyle = '#c9a55c'
+        ctx.lineWidth = 1.5
+        ctx.beginPath()
+        ctx.arc(b.x, b.y, 6 + b.t * 28, 0, Math.PI * 2)
+        ctx.stroke()
+        ctx.fillStyle = '#e8cf8f'
+        ctx.font = '600 13px "IBM Plex Mono", monospace'
+        ctx.fillText('+10', b.x, b.y - 20 - b.t * 18)
+        ctx.globalAlpha = 1
       }
 
       rafRef.current = requestAnimationFrame(loop)
@@ -288,54 +323,46 @@ export default function DefenseGame() {
 
   const locale = lang === 'en' ? 'en-US' : 'tr-TR'
 
+  const mm = String(Math.floor(hud.time / 60)).padStart(2, '0')
+  const ss = String(hud.time % 60).padStart(2, '0')
+
   return (
-    <section id="oyun" className="relative bg-ink">
-      <div className="hazard-thin h-3 w-full" aria-hidden="true" />
-      <div className="mx-auto max-w-7xl px-6 py-20 md:px-10 md:py-28">
+    <section id="oyun" className="relative">
+      <div className="mx-auto max-w-6xl px-6 py-24 md:px-12 md:py-32">
         <div className="grid gap-8 md:grid-cols-12 md:items-end">
-          <div className="md:col-span-8">
-            <div className="flex items-end gap-5">
-              <span
-                aria-hidden="true"
-                className="display text-[7rem] leading-none text-transparent [-webkit-text-stroke:2px_#f2efe6] md:text-[11rem]"
-              >
-                05
-              </span>
-              <p className="kicker mb-4 text-hazard">{t('Sıra sende · 30 saniye', 'Your turn · 30 seconds')}</p>
-            </div>
-            <h2 className="display mt-2 text-6xl text-paper md:text-8xl">
-              {t("Elazığ'ı", 'Defend')}
-              <br />
-              <span className="text-hazard">{t('sen koru.', 'Elazığ.')}</span>
+          <div className="md:col-span-7">
+            <p className="kicker">{t('Simülasyon 05 — Savunma modu', 'Simulation 05 — Defense mode')}</p>
+            <div className="mt-4 h-px w-16 bg-gold/50" aria-hidden="true" />
+            <h2 className="display mt-6 text-4xl text-paper md:text-6xl">
+              {lang === 'en' ? <>Defend <em>Elazığ.</em></> : <>Elazığ'ı <em>sen koru.</em></>}
             </h2>
           </div>
-          <p className="max-w-prose text-lg leading-snug text-paper/70 md:col-span-4">
+          <p className="max-w-xl text-base leading-relaxed text-paper/80 md:col-span-5 md:text-lg">
             {t(
-              'Saldırı paketleri dört bir yandan geliyor. Hedefe ulaşmadan dokun, engelle. 30 saniyen ve 3 canın var.',
-              'Attack packets are coming from every side. Tap them before they reach the target. You have 30 seconds and 3 lives.'
+              'Paketler dört yönden hedefe ilerliyor; 30 saniye boyunca ulaşmadan dokunup engelle.',
+              'Packets close in from every direction; tap them before they reach the target for 30 seconds.'
             )}
           </p>
         </div>
 
-        <div className="relative mt-12 border-2 border-paper bg-ink shadow-[10px_10px_0_#ffd400]">
+        <div className="relative mt-14 border border-line bg-ink">
           {/* HUD */}
-          <div className="flex items-stretch justify-between border-b-2 border-paper bg-ink font-mono text-hazard">
-            <div className="flex flex-col px-4 py-3 md:px-6">
-              <span className="text-[10px] tracking-[0.2em] text-paper/60">{t('SÜRE', 'TIME')}</span>
-              <span className="text-2xl font-extrabold tabular-nums md:text-3xl">{String(hud.time).padStart(2, '0')}s</span>
-            </div>
-            <div className="flex flex-col items-center border-x-2 border-paper px-4 py-3 md:px-6" aria-label={t(`${hud.lives} can`, `${hud.lives} lives`)}>
-              <span className="text-[10px] tracking-[0.2em] text-paper/60">{t('CAN', 'LIVES')}</span>
-              <span className="flex gap-1.5 pt-2" aria-hidden="true">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-line px-4 py-3 font-mono text-[11px] tracking-[0.18em] text-mute md:px-6 md:text-xs">
+            <span className="flex items-center gap-2">
+              <span className={phase === 'playing' ? 'live-dot' : 'h-[7px] w-[7px] rounded-full bg-line'} aria-hidden="true" />
+              T-<span className="tabular-nums text-paper">{mm}:{ss}</span>
+            </span>
+            <span aria-label={t(`${hud.lives} can`, `${hud.lives} lives`)}>
+              {t('ENTEGRİTE', 'INTEGRITY')}{' '}
+              <span aria-hidden="true">
                 {Array.from({ length: MAX_LIVES }).map((_, i) => (
-                  <span key={i} className={`h-4 w-4 border-2 border-hazard md:h-5 md:w-5 ${i < hud.lives ? 'bg-hazard' : 'bg-transparent'}`} />
+                  <span key={i} className={i < hud.lives ? 'text-gold' : 'text-line'}>●</span>
                 ))}
               </span>
-            </div>
-            <div className="flex flex-col items-end px-4 py-3 md:px-6">
-              <span className="text-[10px] tracking-[0.2em] text-paper/60">{t('SKOR', 'SCORE')}</span>
-              <span className="text-2xl font-extrabold tabular-nums md:text-3xl">{hud.score.toLocaleString(locale)}</span>
-            </div>
+            </span>
+            <span>
+              {t('SKOR', 'SCORE')} <span className="tabular-nums text-gold">{hud.score.toLocaleString(locale)}</span>
+            </span>
           </div>
 
           <div ref={wrapRef} className="relative overflow-hidden">
@@ -345,53 +372,60 @@ export default function DefenseGame() {
               {phase !== 'playing' && (
                 <motion.div
                   key={phase}
-                  initial={reduce ? { opacity: 0 } : { opacity: 0, clipPath: 'inset(0% 100% 0% 0%)' }}
-                  animate={reduce ? { opacity: 1 } : { opacity: 1, clipPath: 'inset(0% 0% 0% 0%)' }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.45, ease: EASE }}
-                  className="absolute inset-0 z-20 grid place-items-center bg-ink/80 p-4 text-center md:p-6"
+                  transition={{ duration: 0.5, ease: EASE }}
+                  className="absolute inset-0 z-20 grid place-items-center bg-ink/70 p-4 text-center md:p-6"
                 >
-                  {phase === 'idle' ? (
-                    <div className="brut-card w-full max-w-md p-6 md:p-8">
-                      <p className="kicker text-hazard">{t('Görev', 'Mission')}</p>
-                      <p className="display mt-3 text-5xl text-paper md:text-6xl">{t('Hazır mısın?', 'Ready?')}</p>
-                      <p className="mt-3 text-paper/70">{t("Paketlere dokun, Elazığ'a ulaşmasınlar.", "Tap the packets before they reach Elazığ.")}</p>
-                      {best > 0 && (
-                        <p className="mt-3 font-mono text-xs tracking-[0.15em] text-paper/50">
-                          {t('EN İYİ SKORUN', 'YOUR BEST')}: <span className="text-hazard">{best.toLocaleString(locale)}</span>
+                  <motion.div
+                    initial={reduce ? false : { y: 16, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ duration: 0.7, ease: EASE, delay: 0.05 }}
+                    className="panel hud w-full max-w-md p-7 md:p-9"
+                  >
+                    {phase === 'idle' ? (
+                      <>
+                        <p className="kicker">{t('Görev brifingi', 'Mission briefing')}</p>
+                        <p className="display mt-4 text-4xl text-paper md:text-5xl">
+                          {lang === 'en' ? <>Ready to <em>hold the line?</em></> : <>Hattı <em>tutmaya</em> hazır mısın?</>}
                         </p>
-                      )}
-                      <button onClick={start} className="brut-btn mt-7 min-h-11 w-full text-xl">
-                        {t('Başlat', 'Start')} →
-                      </button>
-                    </div>
-                  ) : result && (
-                    <div className="brut-card w-full max-w-md p-6 md:p-8">
-                      <p className="kicker text-hazard">{t('Siber direncin', 'Your cyber resilience')}</p>
-                      <p className="display mt-2 text-[6rem] leading-none text-paper md:text-[8rem]">%{result.pct}</p>
-                      <p className={`stamp mt-3 text-2xl ${result.pct >= 70 ? 'text-safe' : result.pct >= 40 ? 'text-hazard' : 'text-danger'}`}>
-                        {t(result.title)}
-                      </p>
-                      <div className="mt-6 grid grid-cols-2 border-2 border-paper font-mono text-sm">
-                        <div className="border-r-2 border-paper p-3">
-                          <p className="text-2xl font-extrabold text-hazard">{result.score.toLocaleString(locale)}</p>
-                          <p className="text-[10px] tracking-[0.15em] text-paper/60">{t('PUAN', 'POINTS')}</p>
-                        </div>
-                        <div className="p-3">
-                          <p className="text-2xl font-extrabold text-hazard">{result.blocked}/{result.total}</p>
-                          <p className="text-[10px] tracking-[0.15em] text-paper/60">{t('ENGELLENDİ', 'BLOCKED')}</p>
-                        </div>
-                      </div>
-                      {result.isBest && (
-                        <p className="mt-4 bg-hazard px-2 py-1 font-mono text-xs font-extrabold tracking-[0.15em] text-ink">
-                          ★ {t('YENİ REKOR', 'NEW RECORD')}
+                        <p className="mt-4 text-paper/75">{t("Paketlere dokun; Elazığ'a ulaşmasınlar.", 'Tap the packets before they reach Elazığ.')}</p>
+                        {best > 0 && (
+                          <p className="mt-4 font-mono text-[11px] tracking-[0.18em] text-mute">
+                            {t('EN İYİ SKOR', 'BEST SCORE')} · <span className="text-gold">{best.toLocaleString(locale)}</span>
+                          </p>
+                        )}
+                        <button onClick={start} className="btn mt-8 min-h-11 w-full">
+                          {t('Simülasyonu başlat', 'Start simulation')} →
+                        </button>
+                      </>
+                    ) : result && (
+                      <>
+                        <p className="kicker">{t('Siber direnç', 'Cyber resilience')}</p>
+                        <p className="display mt-3 text-7xl text-gold-2 tabular-nums md:text-8xl">%{result.pct}</p>
+                        <p className={`mt-3 font-mono text-xs tracking-[0.22em] ${result.pct >= 70 ? 'text-safe' : result.pct >= 40 ? 'text-gold' : 'text-danger'}`}>
+                          {t(result.title).toLocaleUpperCase(locale)}
                         </p>
-                      )}
-                      <button onClick={start} className="brut-btn mt-6 min-h-11 w-full text-xl">
-                        {t('Tekrar oyna', 'Play again')} ↻
-                      </button>
-                    </div>
-                  )}
+                        <div className="mt-7 grid grid-cols-2 border-t border-line pt-5 font-mono text-[11px] tracking-[0.15em] text-mute">
+                          <div>
+                            <p className="text-2xl tracking-normal text-paper tabular-nums">{result.score.toLocaleString(locale)}</p>
+                            <p className="mt-1">{t('PUAN', 'POINTS')}</p>
+                          </div>
+                          <div>
+                            <p className="text-2xl tracking-normal text-paper tabular-nums">{result.blocked}/{result.total}</p>
+                            <p className="mt-1">{t('ENGELLENDİ', 'BLOCKED')}</p>
+                          </div>
+                        </div>
+                        {result.isBest && (
+                          <p className="mt-5 font-mono text-[11px] tracking-[0.2em] text-gold-2">★ {t('YENİ REKOR', 'NEW RECORD')}</p>
+                        )}
+                        <button onClick={start} className="btn mt-7 min-h-11 w-full">
+                          {t('Tekrar dene', 'Run again')} ↻
+                        </button>
+                      </>
+                    )}
+                  </motion.div>
                 </motion.div>
               )}
             </AnimatePresence>

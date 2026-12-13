@@ -3,153 +3,135 @@ import { motion, useInView, useReducedMotion } from 'framer-motion'
 import { useLang } from '../../lib/i18n'
 import { sfx } from '../../lib/sound'
 
-const EASE = [0.2, 0.8, 0.2, 1]
+const EASE = [0.22, 1, 0.36, 1]
 
-// Sahte tarama çıktısı (kurgu hedef: Hazar Lojistik)
+// Terminal satırları: kind → renk. 'crit' satırı bir kez alarm çaldırır.
 const LINES = [
-  { text: { tr: '$ nmap -sV hazarlojistik.example', en: '$ nmap -sV hazarlojistik.example' }, tone: 'cmd' },
-  { text: { tr: 'Tarama başladı... hedef: Hazar Lojistik', en: 'Starting scan... target: Hazar Lojistik' }, tone: 'muted' },
-  { text: { tr: '22/tcp    kapalı   ssh', en: '22/tcp    closed   ssh' }, tone: 'muted' },
-  { text: { tr: '80/tcp    açık     http', en: '80/tcp    open     http' }, tone: 'ok' },
-  { text: { tr: '443/tcp   açık     https', en: '443/tcp   open     https' }, tone: 'ok' },
-  { text: { tr: '3389/tcp  AÇIK!!   uzak masaüstü (RDP)', en: '3389/tcp  OPEN!!   remote desktop (RDP)' }, tone: 'danger' },
-  { text: { tr: '$ osint --kaynak linkedin "Hazar Lojistik"', en: '$ osint --source linkedin "Hazar Lojistik"' }, tone: 'cmd' },
-  { text: { tr: '48 çalışan bulundu · e-posta formatı: ad.soyad@', en: '48 employees found · email format: name.surname@' }, tone: 'muted' },
-  { text: { tr: '>> Zayıf nokta: çalışanların e-postaları LinkedIn\'de açık', en: '>> Weak spot: employee emails are public on LinkedIn' }, tone: 'alert' },
+  { kind: 'cmd', text: { tr: '$ nmap -sV hazarlojistik.example', en: '$ nmap -sV hazarlojistik.example' } },
+  { kind: 'mute', text: { tr: 'Tarama başladı · hedef: Hazar Lojistik', en: 'Scan started · target: Hazar Lojistik' } },
+  { kind: 'mute', text: { tr: '22/tcp    kapalı   ssh', en: '22/tcp    closed   ssh' } },
+  { kind: 'open', text: { tr: '80/tcp    açık     http', en: '80/tcp    open     http' } },
+  { kind: 'open', text: { tr: '443/tcp   açık     https', en: '443/tcp   open     https' } },
+  { kind: 'crit', text: { tr: '3389/tcp  AÇIK     uzak masaüstü (RDP)', en: '3389/tcp  OPEN     remote desktop (RDP)' } },
+  { kind: 'cmd', text: { tr: '$ osint --kaynak linkedin "Hazar Lojistik"', en: '$ osint --source linkedin "Hazar Lojistik"' } },
+  { kind: 'mute', text: { tr: '48 çalışan bulundu · e-posta biçimi: ad.soyad@', en: '48 employees found · email format: first.last@' } },
 ]
 
-const TONE = {
-  cmd: 'text-hazard',
-  muted: 'text-paper/55',
-  ok: 'text-paper',
-  danger: 'my-1 bg-danger px-2 py-1 font-extrabold text-paper',
-  alert: 'mt-3 border-2 border-hazard px-2 py-1 font-extrabold text-hazard',
-}
-
-const LEARN = [
-  {
-    title: { tr: 'OSINT', en: 'OSINT' },
-    text: { tr: 'Açık kaynaklardan (LinkedIn, web sitesi) hedef hakkında bilgi toplamak.', en: 'Gathering intel about the target from open sources (LinkedIn, website).' },
-  },
-  {
-    title: { tr: 'Port tarama', en: 'Port scanning' },
-    text: { tr: 'Sunucuda hangi kapıların açık olduğunu tek tek denemek.', en: 'Trying each door on the server to see which ones are open.' },
-  },
-  {
-    title: { tr: 'Saldırı yüzeyi', en: 'Attack surface' },
-    text: { tr: 'Saldırganın deneyebileceği tüm giriş noktalarının toplamı.', en: 'The sum of every entry point an attacker can try.' },
-  },
+const NOTES = [
+  { k: 'OSINT', tr: 'Açık kaynaklardan (LinkedIn, web sitesi) hedef hakkında bilgi toplamak.', en: 'Collecting information about the target from open sources (LinkedIn, website).' },
+  { k: { tr: 'PORT TARAMA', en: 'PORT SCAN' }, tr: 'Sunucuda hangi kapıların açık olduğunu tek tek denemek.', en: 'Probing the server one door at a time to see which ports are open.' },
+  { k: { tr: 'SALDIRI YÜZEYİ', en: 'ATTACK SURFACE' }, tr: 'Saldırganın deneyebileceği tüm giriş noktalarının toplamı.', en: 'The sum of every entry point an attacker could try.' },
 ]
+
+const lineColor = { cmd: 'text-paper', mute: 'text-mute', open: 'text-gold', crit: 'text-danger' }
 
 export default function Stage01Recon() {
   const { t } = useLang()
-  const panelRef = useRef(null)
-  const inView = useInView(panelRef, { once: true, amount: 0.4 })
-  const reduce = useReducedMotion()
+  const reduced = useReducedMotion()
+  const termRef = useRef(null)
+  const inView = useInView(termRef, { once: true, amount: 0.4 })
   const [shown, setShown] = useState(0)
+  const alarmed = useRef(false)
 
+  // Bölüm görünür olunca satırlar tek tek akar
   useEffect(() => {
     if (!inView) return
-    if (reduce) {
-      setShown(LINES.length)
-      return
-    }
+    if (reduced) { setShown(LINES.length); return }
     let i = 0
-    const timer = setInterval(() => {
+    const id = setInterval(() => {
       i += 1
       setShown(i)
-      const line = LINES[i - 1]
-      if (line?.tone === 'danger') sfx.alarm()
-      else sfx.tick()
-      if (i >= LINES.length) clearInterval(timer)
+      sfx.tick()
+      if (LINES[i - 1]?.kind === 'crit' && !alarmed.current) { alarmed.current = true; sfx.alarm() }
+      if (i >= LINES.length) clearInterval(id)
     }, 420)
-    return () => clearInterval(timer)
-  }, [inView, reduce])
+    return () => clearInterval(id)
+  }, [inView, reduced])
+
+  const done = shown >= LINES.length
 
   return (
-    <section id="kesif" className="relative min-h-svh overflow-x-clip">
-      <div className="hazard-thin h-3 w-full" aria-hidden />
-      <div className="mx-auto max-w-7xl px-6 py-20 md:px-10 md:py-28">
-        <div className="flex items-end gap-4 md:gap-6">
-          <span
-            aria-hidden
-            className="display text-[7rem] leading-none text-transparent [-webkit-text-stroke:2px_#f2efe6] md:text-[11rem]"
-          >
-            01
-          </span>
-          <p className="kicker pb-3 text-hazard md:pb-6">{t('AŞAMA 01 · 00:00–00:15', 'STAGE 01 · 00:00–00:15')}</p>
-        </div>
-
-        <div className="mt-6 grid gap-10 md:grid-cols-12 md:gap-8">
+    <section id="kesif" className="relative px-6 py-24 md:px-12 md:py-32">
+      <div className="mx-auto max-w-6xl">
+        <div className="grid gap-12 md:grid-cols-12 md:gap-10">
+          {/* Başlık bloğu */}
           <motion.div
-            className="md:col-span-6"
-            initial={reduce ? false : { opacity: 0, y: 24 }}
+            className="md:col-span-5"
+            initial={reduced ? false : { opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.4 }}
-            transition={{ duration: 0.5, ease: EASE }}
+            transition={{ duration: 0.8, ease: EASE }}
           >
-            <h2 className="display text-6xl text-paper md:text-8xl">
-              {t('Önce kapıları', 'First, it tries')}{' '}
-              <span className="bg-hazard px-2 text-ink">{t('yokluyor.', 'the doors.')}</span>
+            <p className="kicker">{t('AŞAMA 01 — KEŞİF · T+00:00', 'STAGE 01 — RECON · T+00:00')}</p>
+            <div className="mt-4 h-px w-16 bg-gold/50" />
+            <h2 className="display mt-6 text-4xl md:text-6xl">
+              {t('Önce kapıları ', 'First, it tries ')}<em>{t('yokluyor.', 'the doors.')}</em>
             </h2>
-            <p className="mt-8 max-w-prose text-lg leading-snug text-paper/80">
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-paper/80 md:text-lg">
               {t(
-                'Saldırgan hedefini seçti: kurgusal bir şirket olan Hazar Lojistik. Henüz hiçbir şeye dokunmadı; sadece hangi kapıların açık olduğuna ve kimin orada çalıştığına bakıyor.',
-                'The attacker has picked a target: Hazar Lojistik, a fictional company. Nothing has been touched yet; it is only checking which doors are open and who works there.'
+                'Saldırgan kurgusal bir şirket olan Hazar Lojistik’i seçti. Henüz hiçbir şeye dokunmadı; sadece hangi kapıların açık olduğuna ve orada kimlerin çalıştığına bakıyor.',
+                'The attacker picked a fictional company, Hazar Lojistik. Nothing has been touched yet; it is only checking which doors are open and who works there.'
               )}
-            </p>
-            <p className="mt-4 max-w-prose border-l-4 border-hazard pl-4 text-lg leading-snug text-paper/60">
-              {t('Bu aşama sessizdir. Çoğu şirket taranıldığını fark etmez bile.', 'This stage is silent. Most companies never notice they were scanned.')}
             </p>
           </motion.div>
 
+          {/* Odak: terminal */}
           <motion.div
-            ref={panelRef}
-            className="min-w-0 md:col-span-6 md:-mt-10"
-            initial={reduce ? false : { clipPath: 'inset(0% 100% 0% 0%)' }}
-            whileInView={{ clipPath: 'inset(0% 0% 0% 0%)' }}
+            ref={termRef}
+            className="md:col-span-7"
+            initial={reduced ? false : { opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.6, ease: EASE }}
+            transition={{ duration: 0.8, delay: 0.1, ease: EASE }}
           >
-            <div className="border-2 border-paper bg-ink shadow-[8px_8px_0_#ffd400]">
-              <div className="flex items-center justify-between gap-2 bg-hazard px-3 py-2 font-mono text-[11px] font-extrabold tracking-[0.12em] text-ink md:text-xs">
-                <span className="truncate">{t('HAZAR-LOJİSTİK // TARAMA', 'HAZAR-LOGISTICS // SCAN')}</span>
-                <span aria-hidden>■ ■ ■</span>
+            <div className="panel hud">
+              <div className="flex items-center justify-between border-b border-line px-4 py-3">
+                <span className="font-mono text-[11px] text-mute">recon@hazar-lojistik ~ nmap -sV</span>
+                <span className="flex items-center gap-2 font-mono text-[11px] text-mute">
+                  <span className="live-dot" /> {t('CANLI', 'LIVE')}
+                </span>
               </div>
-              <div className="min-h-[320px] space-y-1.5 overflow-x-auto p-4 font-mono text-[11px] sm:text-xs md:text-sm" aria-live="polite">
-                {LINES.slice(0, shown).map((line, idx) => (
-                  <motion.p
-                    key={idx}
-                    initial={reduce ? false : { opacity: 0, x: -8 }}
+              <div className="min-h-[300px] space-y-1.5 overflow-x-auto px-4 py-5 font-mono text-[13px] leading-relaxed md:text-sm">
+                {LINES.slice(0, shown).map((l, i) => (
+                  <motion.div
+                    key={i}
+                    initial={reduced ? false : { opacity: 0, x: -6 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.2, ease: EASE }}
-                    className={`whitespace-pre-wrap break-words ${TONE[line.tone]}`}
+                    transition={{ duration: 0.3, ease: EASE }}
+                    className={`whitespace-pre ${lineColor[l.kind]} ${l.kind === 'crit' ? 'border-l-2 border-bordo bg-bordo/15 pl-3 -ml-3' : ''}`}
                   >
-                    {t(line.text)}
-                  </motion.p>
+                    {t(l.text)}
+                  </motion.div>
                 ))}
-                {shown < LINES.length && <span className="inline-block h-4 w-2 animate-pulse bg-hazard align-middle" />}
+                {!done && <span className="inline-block h-4 w-2 animate-pulse bg-gold/80 align-middle" />}
               </div>
+              {done && (
+                <motion.div
+                  initial={reduced ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, ease: EASE }}
+                  className="mx-4 mb-5 border border-danger/60 px-4 py-3 font-mono text-xs text-danger md:text-[13px]"
+                >
+                  {t('BULGU › Zayıf nokta: çalışanların e-postaları LinkedIn’de açık', 'FINDING › Weak spot: employee emails are public on LinkedIn')}
+                </motion.div>
+              )}
             </div>
           </motion.div>
         </div>
 
-        <div className="mt-20 grid gap-8 sm:grid-cols-3">
-          {LEARN.map((c, idx) => (
+        {/* 3 kısa not */}
+        <div className="mt-16 grid gap-8 md:grid-cols-3">
+          {NOTES.map((n, i) => (
             <motion.div
-              key={idx}
-              initial={reduce ? false : { opacity: 0, y: 16 }}
+              key={i}
+              className="border-t border-line pt-5"
+              initial={reduced ? false : { opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.5 }}
-              transition={{ duration: 0.4, delay: idx * 0.08, ease: EASE }}
-              className="brut-card relative p-5 pt-7"
+              transition={{ duration: 0.6, delay: i * 0.1, ease: EASE }}
             >
-              <span className="absolute -top-4 left-4 grid h-8 w-8 place-items-center bg-hazard font-mono text-sm font-extrabold text-ink">
-                {idx + 1}
-              </span>
-              <p className="kicker text-hazard">{t('ÖĞRENDİN', 'YOU LEARNED')}</p>
-              <p className="display mt-2 text-3xl text-paper">{t(c.title)}</p>
-              <p className="mt-2 text-base leading-snug text-paper/70">{t(c.text)}</p>
+              <p className="kicker">{typeof n.k === 'string' ? n.k : t(n.k)}</p>
+              <p className="mt-3 text-sm leading-relaxed text-paper/75 md:text-base">{t(n.tr, n.en)}</p>
             </motion.div>
           ))}
         </div>

@@ -1,234 +1,198 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion, AnimatePresence, useInView, useReducedMotion } from 'framer-motion'
+import { motion, useInView, useReducedMotion } from 'framer-motion'
 import { useLang } from '../../lib/i18n'
 import { sfx } from '../../lib/sound'
 
-const EASE = [0.2, 0.8, 0.2, 1]
+const EASE = [0.22, 1, 0.36, 1]
 
-// Tehlike işaretleri, görünme sırasına göre
 const FLAGS = [
-  {
-    id: 'domain', critical: true,
-    title: { tr: 'Sahte gönderen', en: 'Fake sender' },
-    text: { tr: 'Gerçek alan adı değil: "-destek.co" eklenmiş.', en: 'Not the real domain: "-destek.co" was tacked on.' },
-  },
-  {
-    id: 'greeting',
-    title: { tr: 'Genel hitap', en: 'Generic greeting' },
-    text: { tr: 'Seni adınla tanımıyor; binlerce kişiye aynı mail gitti.', en: 'It does not know your name; thousands got the same mail.' },
-  },
-  {
-    id: 'urgency',
-    title: { tr: 'Aciliyet baskısı', en: 'Urgency pressure' },
-    text: { tr: '"24 saat" düşünmeden hareket etmen için konuldu.', en: '"24 hours" is there so you act without thinking.' },
-  },
-  {
-    id: 'link', critical: true,
-    title: { tr: 'Gizli link', en: 'Hidden link' },
-    text: { tr: 'Buton bambaşka bir adrese gidiyor.', en: 'The button goes somewhere completely different.' },
-  },
+  { tr: 'Sahte gönderen', en: 'Fake sender', dtr: 'Gerçek alan adı değil: sona "-destek.co" eklenmiş.', den: 'Not the real domain: "-destek.co" was tacked on.' },
+  { tr: 'Genel hitap', en: 'Generic greeting', dtr: 'Seni adınla tanımıyor; binlerce kişiye aynı mail gitti.', den: 'It does not know your name; the same mail went to thousands.' },
+  { tr: 'Aciliyet baskısı', en: 'Urgency pressure', dtr: '"24 saat" düşünmeden hareket etmen için konuldu.', den: '"24 hours" is there so you act without thinking.' },
+  { tr: 'Gizli link', en: 'Hidden link', dtr: 'Buton bambaşka bir adrese gidiyor.', den: 'The button points to a completely different address.' },
 ]
 
-// Fosforlu kalem efekti: arka plan soldan sağa boyanır, kritikse kırmızı alt çizgi
-function Mark({ active, n, critical, children, reduce }) {
+// İşaretli metin parçası: sırası gelince altına danger çizgi çizilir ve numara rozeti belirir
+function Flag({ n, active, reduced, children }) {
   return (
-    <span className="relative">
-      <motion.span
-        className={`box-decoration-clone bg-no-repeat ${critical && active ? 'underline decoration-danger decoration-[3px] underline-offset-4' : ''}`}
-        style={{ backgroundImage: 'linear-gradient(#ffd400, #ffd400)', backgroundPosition: '0 85%' }}
-        initial={false}
-        animate={{ backgroundSize: active ? '100% 70%' : '0% 70%' }}
-        transition={{ duration: reduce ? 0 : 0.55, ease: EASE }}
-      >
+    <span className="relative inline">
+      <span className="relative">
         {children}
-      </motion.span>
-      <AnimatePresence>
-        {active && (
-          <motion.sup
-            initial={reduce ? false : { scale: 0 }}
-            animate={{ scale: 1 }}
-            className="ml-1 inline-grid h-5 w-5 place-items-center bg-ink align-top font-mono text-[10px] font-extrabold not-italic text-hazard"
-          >
-            {n}
-          </motion.sup>
-        )}
-      </AnimatePresence>
+        <motion.span
+          aria-hidden
+          className="absolute -bottom-0.5 left-0 h-px w-full origin-left bg-danger"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: active ? 1 : 0 }}
+          transition={{ duration: reduced ? 0 : 0.6, ease: EASE }}
+        />
+      </span>
+      <motion.sup
+        className="ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border border-danger font-mono text-[9px] text-danger"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: active ? 1 : 0 }}
+        transition={{ duration: reduced ? 0 : 0.4, delay: reduced ? 0 : 0.3 }}
+      >
+        {n}
+      </motion.sup>
     </span>
   )
 }
 
 export default function Stage02Phishing() {
   const { t } = useLang()
-  const cardRef = useRef(null)
-  const inView = useInView(cardRef, { once: true, amount: 0.5 })
-  const reduce = useReducedMotion()
+  const reduced = useReducedMotion()
+  const mailRef = useRef(null)
+  const inView = useInView(mailRef, { once: true, amount: 0.45 })
   const [step, setStep] = useState(0)
   const [choice, setChoice] = useState(null)
 
+  // İşaretler 1'den 4'e sırayla yanar
   useEffect(() => {
     if (!inView) return
-    if (reduce) {
-      setStep(FLAGS.length)
-      return
-    }
+    if (reduced) { setStep(4); return }
     let i = 0
-    const timer = setInterval(() => {
+    const id = setInterval(() => {
       i += 1
       setStep(i)
       sfx.tick()
-      if (i >= FLAGS.length) clearInterval(timer)
-    }, 1100)
-    return () => clearInterval(timer)
-  }, [inView, reduce])
+      if (i >= 4) clearInterval(id)
+    }, 900)
+    return () => clearInterval(id)
+  }, [inView, reduced])
 
-  const idx = (id) => FLAGS.findIndex((f) => f.id === id)
-  const on = (id) => idx(id) < step
-  const markProps = (id) => ({ active: on(id), n: idx(id) + 1, critical: FLAGS[idx(id)].critical, reduce })
-
-  const choose = (c) => {
+  const pick = (c) => {
     setChoice(c)
-    if (c === 'report') sfx.correct()
-    else sfx.wrong()
+    if (c === 'report') sfx.correct(); else sfx.wrong()
   }
 
   return (
-    <section id="oltalama" className="paper relative min-h-svh overflow-x-clip">
-      <div className="hazard-thin h-3 w-full" aria-hidden />
-      <div className="mx-auto max-w-7xl px-6 py-20 md:px-10 md:py-28">
-        <div className="flex items-end gap-4 md:gap-6">
-          <span aria-hidden className="display text-[7rem] leading-none text-ink md:text-[11rem]">02</span>
-          <p className="kicker pb-3 text-ink md:pb-6">
-            <span className="bg-ink px-2 py-1 text-hazard">{t('AŞAMA 02 · 00:15–00:30', 'STAGE 02 · 00:15–00:30')}</span>
+    <section id="oltalama" className="section-alt relative px-6 py-24 md:px-12 md:py-32">
+      <div className="mx-auto max-w-6xl">
+        {/* Başlık bloğu */}
+        <motion.div
+          className="max-w-2xl"
+          initial={reduced ? false : { opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: 0.8, ease: EASE }}
+        >
+          <p className="kicker">{t('AŞAMA 02 — OLTALAMA · T+00:15', 'STAGE 02 — PHISHING · T+00:15')}</p>
+          <div className="mt-4 h-px w-16 bg-gold/50" />
+          <h2 className="display mt-6 text-4xl md:text-6xl">
+            {t('Kapı kapalıysa, ', 'If the door is shut, ')}<em>{t('birine açtırır.', 'it gets someone to open it.')}</em>
+          </h2>
+          <p className="mt-6 text-base leading-relaxed text-paper/80 md:text-lg">
+            {t(
+              'LinkedIn’den bulduğu 48 çalışana aynı e-posta gidiyor. Tek bir kişinin tıklaması yeterli.',
+              'The same email goes to the 48 employees found on LinkedIn. One click is enough.'
+            )}
           </p>
-        </div>
+        </motion.div>
 
-        <div className="mt-6 grid gap-12 md:grid-cols-12 md:gap-8">
+        <div className="mt-14 grid gap-10 md:grid-cols-12">
+          {/* Odak: e-posta okuyucu */}
           <motion.div
-            className="md:col-span-5"
-            initial={reduce ? false : { opacity: 0, y: 24 }}
+            ref={mailRef}
+            className="md:col-span-7"
+            initial={reduced ? false : { opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.5, ease: EASE }}
+            transition={{ duration: 0.8, ease: EASE }}
           >
-            <h2 className="display text-6xl text-ink md:text-8xl">
-              {t('Kapı kapalıysa,', 'Door locked?')}{' '}
-              <span className="text-danger">{t('birine açtırır.', 'Get someone to open it.')}</span>
-            </h2>
-            <p className="mt-8 max-w-prose text-lg leading-snug text-ink/75">
-              {t(
-                "LinkedIn'den bulduğu 48 çalışana aynı e-posta gidiyor. Tek bir kişinin tıklaması yeterli. Maili incele: tehlike işaretleri tek tek yanacak.",
-                'The same email goes to all 48 employees found on LinkedIn. One click is all it takes. Study the mail: the red flags will light up one by one.'
-              )}
-            </p>
+            <div className="panel hud">
+              <div className="space-y-2 border-b border-line px-5 py-4 text-sm">
+                <div className="flex flex-wrap gap-x-3">
+                  <span className="kicker w-16 !text-mute">{t('KİMDEN', 'FROM')}</span>
+                  <span className="text-paper/90">
+                    KargoNet{' '}
+                    <Flag n={1} active={step >= 1} reduced={reduced}>
+                      <span className="font-mono text-[13px]">&lt;bildirim@kargonet-destek.co&gt;</span>
+                    </Flag>
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-x-3">
+                  <span className="kicker w-16 !text-mute">{t('KONU', 'SUBJECT')}</span>
+                  <span className="text-paper">{t('Paketiniz teslim edilemedi', 'Your parcel could not be delivered')}</span>
+                </div>
+              </div>
+              <div className="space-y-4 px-5 py-6 text-[15px] leading-relaxed text-paper/85">
+                <p>
+                  <Flag n={2} active={step >= 2} reduced={reduced}>{t('Değerli müşterimiz,', 'Dear customer,')}</Flag>
+                </p>
+                <p>
+                  {t('Adres bilgileriniz eksik olduğu için paketiniz depoda bekliyor. ', 'Your parcel is waiting at the depot because your address details are incomplete. ')}
+                  <Flag n={3} active={step >= 3} reduced={reduced}>
+                    {t('24 saat içinde adresinizi doğrulamazsanız paket iade edilecektir.', 'If you do not verify your address within 24 hours, the parcel will be returned.')}
+                  </Flag>
+                </p>
+                <div className="pt-2">
+                  <span className="inline-block border border-gold/60 px-4 py-2 font-mono text-xs uppercase tracking-[0.14em] text-gold">
+                    {t('Adresimi doğrula', 'Verify my address')}
+                  </span>
+                  <div className="mt-3 font-mono text-xs text-mute">
+                    → <Flag n={4} active={step >= 4} reduced={reduced}><span className="text-paper/80">http://kargonet-dogrula.xyz/giris?id=4812</span></Flag>
+                  </div>
+                </div>
+                <p className="pt-2 text-xs text-mute">KargoNet {t('Müşteri Hizmetleri', 'Customer Service')}</p>
+              </div>
+            </div>
+          </motion.div>
 
-            <ol className="mt-10 border-t-2 border-ink">
+          {/* İşaret listesi + karar */}
+          <div className="md:col-span-5">
+            <ol>
               {FLAGS.map((f, i) => (
                 <motion.li
-                  key={f.id}
-                  initial={false}
-                  animate={{ opacity: i < step ? 1 : 0.3 }}
-                  transition={{ duration: reduce ? 0 : 0.35 }}
-                  className="flex gap-4 border-b-2 border-ink py-4"
+                  key={i}
+                  className="flex gap-4 border-t border-line py-4 last:border-b"
+                  animate={{ opacity: step > i ? 1 : 0.35 }}
+                  transition={{ duration: reduced ? 0 : 0.4 }}
                 >
-                  <span className={`grid h-9 w-9 shrink-0 place-items-center font-mono text-sm font-extrabold ${i < step ? 'bg-ink text-hazard' : 'border-2 border-ink text-ink'}`}>
+                  <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-danger font-mono text-[11px] text-danger">
                     {i + 1}
                   </span>
-                  <div className="min-w-0">
-                    <p className="display text-2xl text-ink">{t(f.title)}</p>
-                    <p className="mt-1 text-base leading-snug text-ink/70">{t(f.text)}</p>
+                  <div>
+                    <p className="font-mono text-xs uppercase tracking-[0.14em] text-paper">{t(f.tr, f.en)}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-paper/70">{t(f.dtr, f.den)}</p>
                   </div>
                 </motion.li>
               ))}
             </ol>
-          </motion.div>
 
-          <div className="min-w-0 md:col-span-7 md:pl-6 md:pt-16">
-            <motion.div
-              ref={cardRef}
-              className="brut-card-paper relative bg-white"
-              initial={reduce ? false : { clipPath: 'inset(0% 0% 100% 0%)' }}
-              whileInView={{ clipPath: 'inset(0% 0% 0% 0%)' }}
-              viewport={{ once: true, amount: 0.3 }}
-              transition={{ duration: 0.6, ease: EASE }}
-            >
-              <span className="stamp absolute -top-5 right-3 z-10 bg-paper text-lg text-danger md:right-6 md:text-2xl">
-                {t('ŞÜPHELİ', 'SUSPICIOUS')}
-              </span>
-              <div className="border-b-2 border-ink px-4 py-4 text-sm md:px-6 md:text-base">
-                <p className="break-words">
-                  <span className="kicker text-ink/50">{t('Kimden', 'From')}: </span>
-                  KargoNet &lt;<Mark {...markProps('domain')}>bildirim@kargonet-destek.co</Mark>&gt;
-                </p>
-                <p className="mt-2 font-bold">
-                  <span className="kicker font-semibold text-ink/50">{t('Konu', 'Subject')}: </span>
-                  {t('Paketiniz teslim edilemedi', 'Your package could not be delivered')}
-                </p>
+            <div className="mt-10">
+              <p className="kicker">{t('SEN OLSAN?', 'WHAT WOULD YOU DO?')}</p>
+              <div className="mt-4 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => pick('click')}
+                  className="btn-ghost min-h-11 border-danger/60 text-danger hover:bg-bordo hover:text-paper"
+                >
+                  {t('Tıkla', 'Click')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => pick('report')}
+                  className="btn-ghost min-h-11 border-safe/60 text-safe hover:border-safe hover:text-safe"
+                >
+                  {t('Bildir', 'Report')}
+                </button>
               </div>
-              <div className="space-y-4 px-4 py-6 text-base leading-relaxed md:px-6">
-                <p><Mark {...markProps('greeting')}>{t('Değerli müşterimiz,', 'Dear customer,')}</Mark></p>
-                <p>
-                  {t('Adres bilgileriniz eksik olduğu için paketiniz depoda bekliyor.', 'Your package is waiting at the depot because your address details are missing.')}{' '}
-                  <Mark {...markProps('urgency')}>
-                    {t('24 saat içinde adresinizi doğrulamazsanız paket iade edilecektir.', 'If you do not verify your address within 24 hours, the package will be returned.')}
-                  </Mark>
-                </p>
-                <div className="pt-1">
-                  <span className="inline-block border-2 border-ink bg-[#ff8a00] px-4 py-2 font-bold text-ink">
-                    {t('Adresimi Doğrula', 'Verify my address')}
-                  </span>
-                  <AnimatePresence>
-                    {on('link') && (
-                      <motion.p
-                        initial={reduce ? false : { opacity: 0, y: -6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="mt-3 flex max-w-full items-start gap-2 bg-ink px-3 py-2 font-mono text-[11px] text-hazard md:text-xs"
-                      >
-                        <span className="grid h-5 w-5 shrink-0 place-items-center bg-hazard font-extrabold text-ink">{idx('link') + 1}</span>
-                        <span className="break-all underline decoration-danger decoration-2 underline-offset-4">→ http://kargonet-dogrula.xyz/giris?id=4812</span>
-                      </motion.p>
-                    )}
-                  </AnimatePresence>
-                </div>
-                <p className="text-sm text-ink/50">{t('KargoNet Müşteri Hizmetleri', 'KargoNet Customer Service')}</p>
-              </div>
-            </motion.div>
-
-            <div className="mt-12 border-2 border-ink bg-ink text-paper">
-              <div className="p-5 md:p-6">
-                <p className="display text-4xl md:text-5xl">{t('Sen olsan tıklar mısın?', 'Would you click?')}</p>
-                <div className="mt-5 grid grid-cols-2 gap-4">
-                  <button type="button" onClick={() => choose('click')} className="brut-btn min-h-[52px] !bg-danger text-lg !text-paper">
-                    {t('Tıkla', 'Click')}
-                  </button>
-                  <button type="button" onClick={() => choose('report')} className="brut-btn min-h-[52px] !bg-safe text-lg !text-ink">
-                    {t('Bildir', 'Report')}
-                  </button>
-                </div>
-              </div>
-              <AnimatePresence mode="wait">
-                {choice && (
-                  <motion.div
-                    key={choice}
-                    initial={reduce ? false : { opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0, x: choice === 'click' && !reduce ? [0, -6, 6, -4, 4, 0] : 0 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.4, ease: EASE }}
-                    role="status"
-                  >
-                    <div className={`${choice === 'report' ? 'hazard-thin' : 'hazard-red'} h-3`} aria-hidden />
-                    <p className={`px-5 py-4 text-base font-bold md:px-6 ${choice === 'report' ? 'bg-safe text-ink' : 'bg-danger text-paper'}`}>
-                      {choice === 'report'
-                        ? t('Doğru! Bildirdiğin mail tüm şirkette engellendi. Saldırgan bir kapıyı daha kaybetti.', 'Correct! The mail you reported was blocked company-wide. The attacker just lost another door.')
-                        : t('Tıkladın. Sahte giriş sayfası şifreni istedi; saldırgan artık içeride.', 'You clicked. The fake login page asked for your password; the attacker is now inside.')}
-                    </p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            <div className="mt-8 flex justify-end">
-              <a href="#lab" className="brut-btn-ghost min-h-[48px] text-ink">
-                {t('Daha fazlasını dene → Oltalama Laboratuvarı', 'Try more → Phishing Lab')}
+              {choice && (
+                <motion.p
+                  key={choice}
+                  initial={reduced ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, ease: EASE }}
+                  className={`mt-4 text-sm leading-relaxed ${choice === 'report' ? 'text-safe' : 'text-danger'}`}
+                  role="status"
+                >
+                  {choice === 'report'
+                    ? t('Doğru. Bildirdiğin mail tüm şirkette engellendi; saldırgan bir kapı daha kaybetti.', 'Correct. The mail you reported was blocked company-wide; the attacker lost another door.')
+                    : t('Tıkladın. Sahte sayfa açıldı ve saldırgan içeri girmek için ihtiyacı olanı aldı.', 'You clicked. A fake page opened and the attacker got what it needed to get in.')}
+                </motion.p>
+              )}
+              <a href="#lab" className="mt-8 inline-block font-mono text-xs uppercase tracking-[0.14em] text-gold hover:text-gold-2">
+                {t('Daha fazla vaka: Oltalama laboratuvarı →', 'More cases: Phishing lab →')}
               </a>
             </div>
           </div>

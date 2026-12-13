@@ -6,10 +6,10 @@ import { sfx } from '../lib/sound'
 const LINES = [
   { tr: 'BAĞLANTI KURULUYOR', en: 'ESTABLISHING LINK' },
   { tr: '18 DÜĞÜM İZLENİYOR', en: 'TRACKING 18 NODES' },
-  { tr: 'HEDEF KİLİTLENDİ: ELAZIĞ', en: 'TARGET LOCKED: ELAZIĞ', lock: true },
+  { tr: 'HEDEF: ELAZIĞ  38.68°N 39.22°E', en: 'TARGET: ELAZIĞ  38.68°N 39.22°E' },
 ]
-const LINE_MS = 650
-const EASE = [0.2, 0.8, 0.2, 1]
+const LINE_MS = 520
+const EASE = [0.22, 1, 0.36, 1]
 
 function shouldShow(reduced) {
   if (reduced) return false
@@ -22,14 +22,14 @@ function shouldShow(reduced) {
   return true
 }
 
-// Sinematik açılış: uyarı bantları kayarak girer, satırlar sırayla düşer,
-// sonra ekran iki yatay panele bölünüp yukarı/aşağı açılır.
+// Sinematik açılış: konsol satırları sırayla belirir, ardından başlık kısa süre görünür;
+// sonra katman yumuşak bir bulanıklıkla çözülür.
 export default function BootIntro({ onDone }) {
   const { t } = useLang()
   const reduced = useReducedMotion()
   const [show] = useState(() => shouldShow(reduced))
-  const [step, setStep] = useState(0) // gösterilen satır sayısı
-  const [open, setOpen] = useState(false) // panellerin açılması
+  const [step, setStep] = useState(0) // 0..LINES.length: satırlar, LINES.length+1: başlık
+  const [open, setOpen] = useState(false)
   const doneRef = useRef(false)
 
   const finish = useCallback(() => {
@@ -42,14 +42,17 @@ export default function BootIntro({ onDone }) {
     if (!show) finish()
   }, [show, finish])
 
-  // Satırları sırayla göster, sonra perdeyi aç
   useEffect(() => {
     if (!show || open) return
     if (step < LINES.length) {
-      const id = setTimeout(() => { setStep((s) => s + 1); sfx.tick() }, step === 0 ? 350 : LINE_MS)
+      const id = setTimeout(() => { setStep((s) => s + 1); sfx.tick() }, step === 0 ? 400 : LINE_MS)
       return () => clearTimeout(id)
     }
-    const id = setTimeout(() => { setOpen(true); sfx.whoosh() }, 800)
+    if (step === LINES.length) {
+      const id = setTimeout(() => setStep((s) => s + 1), 450)
+      return () => clearTimeout(id)
+    }
+    const id = setTimeout(() => { setOpen(true); sfx.whoosh() }, 1300)
     return () => clearTimeout(id)
   }, [show, step, open])
 
@@ -71,77 +74,58 @@ export default function BootIntro({ onDone }) {
           key="boot"
           role="dialog"
           aria-label={t('Açılış animasyonu', 'Intro animation')}
-          className="fixed inset-0 z-[100] overflow-hidden"
-          exit={{ opacity: 0.99 }}
-          transition={{ duration: 0.75 }}
+          className="fixed inset-0 z-[100] overflow-hidden bg-ink"
+          exit={{ opacity: 0, filter: 'blur(8px)' }}
+          transition={{ duration: 0.9, ease: EASE }}
         >
-          {/* Üst ve alt panel: çıkışta ayrılır */}
-          <motion.div
-            className="absolute inset-x-0 top-0 h-1/2 bg-ink"
-            exit={{ y: '-100%' }}
-            transition={{ duration: 0.7, ease: EASE }}
-          />
-          <motion.div
-            className="absolute inset-x-0 bottom-0 h-1/2 bg-ink"
-            exit={{ y: '100%' }}
-            transition={{ duration: 0.7, ease: EASE }}
-          />
-
-          {/* Kayan uyarı şeritleri */}
+          <div className="grid-bg absolute inset-0 opacity-60" aria-hidden />
+          {/* Yavaş yatay tarama çizgisi */}
           <motion.div
             aria-hidden
-            className="hazard absolute inset-x-0 top-0 h-8"
-            initial={{ x: '-100%' }}
-            animate={{ x: 0 }}
-            exit={{ y: '-200%' }}
-            transition={{ duration: 0.5, ease: EASE }}
-          />
-          <motion.div
-            aria-hidden
-            className="hazard absolute inset-x-0 bottom-0 h-8"
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ y: '200%' }}
-            transition={{ duration: 0.5, ease: EASE }}
+            className="absolute inset-x-0 h-px bg-gradient-to-r from-transparent via-gold/50 to-transparent"
+            initial={{ top: '0%' }}
+            animate={{ top: '100%' }}
+            transition={{ duration: 3.2, ease: 'linear', repeat: Infinity }}
           />
 
-          <motion.div
-            className="relative grid h-full place-items-center px-6"
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            <div className="w-full max-w-5xl">
-              <p className="kicker mb-6 text-paper/50">{t('SİSTEM // CANLI TEHDİT AKIŞI', 'SYSTEM // LIVE THREAT FEED')}</p>
-              {LINES.slice(0, step).map((l, i) => (
-                <motion.p
-                  key={i}
-                  className="overflow-hidden"
-                  initial={{ clipPath: 'inset(0% 100% 0% 0%)' }}
-                  animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
-                  transition={{ duration: 0.45, ease: EASE }}
-                >
-                  {l.lock ? (
-                    <motion.span
-                      className="display mt-2 inline-block bg-hazard px-3 text-[clamp(2.2rem,7vw,6rem)] text-ink"
-                      animate={{ opacity: [1, 0.35, 1] }}
-                      transition={{ duration: 0.5, repeat: Infinity, delay: 0.45 }}
-                    >
-                      {t(l)}
-                    </motion.span>
-                  ) : (
-                    <span className="display block text-[clamp(2.2rem,7vw,6rem)] text-paper">{t(l)}</span>
-                  )}
-                </motion.p>
-              ))}
+          <div className="relative grid h-full place-items-center px-6">
+            <div className="w-full max-w-xl">
+              <div className="space-y-3">
+                {LINES.slice(0, step).map((l, i) => (
+                  <motion.p
+                    key={i}
+                    className="kicker flex items-center gap-3"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, ease: EASE }}
+                  >
+                    <span className="text-mute">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="whitespace-pre">{t(l)}</span>
+                    <span className="ml-auto text-safe">OK</span>
+                  </motion.p>
+                ))}
+              </div>
+              <AnimatePresence>
+                {step > LINES.length && (
+                  <motion.p
+                    className="display mt-10 text-5xl text-paper md:text-6xl"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.8, ease: EASE }}
+                  >
+                    {t('Bir saldırının', 'Sixty seconds')} <em>{t('60 saniyesi', 'of an attack')}</em>
+                  </motion.p>
+                )}
+              </AnimatePresence>
             </div>
-          </motion.div>
+          </div>
 
           <button
             type="button"
             onClick={skip}
-            className="brut-btn-ghost absolute bottom-12 right-6 z-10 min-h-11 px-4 py-2 text-sm text-paper"
+            className="btn-ghost absolute bottom-8 right-6 z-10 min-h-11 px-4 py-2"
           >
-            {t('GEÇ ⏎', 'SKIP ⏎')}
+            {t('Geç', 'Skip')} ⏎
           </button>
         </motion.div>
       )}

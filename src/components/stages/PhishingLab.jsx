@@ -76,7 +76,7 @@ const RAW_CASES = [
       button: L('Hediyemi al', 'Claim my gift'),
     },
     parts: [
-      { t: L('🎁 Tebrikler! 12 ay ücretsiz üyelik kazandınız.', '🎁 Congratulations! You won a free 12-month membership.'), flag: 'bad', note: L('Beklenmedik ödül: oltalamanın en eski yemi.', 'An unexpected prize: the oldest bait in phishing.') },
+      { t: L('Tebrikler! 12 ay ücretsiz üyelik kazandınız.', 'Congratulations! You won a free 12-month membership.'), flag: 'bad', note: L('Beklenmedik ödül: oltalamanın en eski yemi.', 'An unexpected prize: the oldest bait in phishing.') },
       S(' '),
       { t: L('Hediyeni almak için kart bilgilerini doğrula.', 'Verify your card details to claim your gift.'), flag: 'bad', note: L('Ücretsiz bir şey için kart bilgisi istenmez.', 'Nobody needs your card for something free.') },
     ],
@@ -198,6 +198,39 @@ const RAW_CASES = [
   },
 ]
 
+
+// ───────────────────────── Model özellikleri (açıklanabilir skor için) ─────────────────────────
+const F = {
+  domain: L('Alan adı benzerliği', 'Look-alike domain'),
+  subdomain: L('Alt alan adı hilesi', 'Subdomain trick'),
+  panic: L('Panik konu satırı', 'Panic subject line'),
+  generic: L('Genel hitap', 'Generic greeting'),
+  urgency: L('Aciliyet dili', 'Urgency language'),
+  nohttps: L('HTTPS / kilit yok', 'No HTTPS / padlock'),
+  prize: L('Beklenmedik ödül', 'Unexpected prize'),
+  cardreq: L('Kart bilgisi talebi', 'Card details request'),
+  foreign: L('Yabancı gönderici', 'Foreign sender'),
+  shortlink: L('Kısa bağlantı', 'Short link'),
+  regsender: L('Kayıtlı gönderici', 'Registered sender'),
+  personal: L('Kişisel hitap', 'Personal greeting'),
+  inapp: L('Resmi kanala yönlendirme', 'Points to official channel'),
+  official: L('Resmi alan adı', 'Official domain'),
+  secure: L('HTTPS + doğru alan adı', 'HTTPS + correct domain'),
+  pwwarn: L('"Şifre sormayız" ibaresi', '"We never ask" notice'),
+  orderref: L('Gerçek sipariş referansı', 'Real order reference'),
+}
+// Her vakadaki işaretli parçaların (numara sırasıyla) özelliği ve ağırlığı
+const WEIGHTS = {
+  'nova-mail': [['domain', 0.38], ['panic', 0.22], ['generic', 0.18], ['urgency', 0.3], ['subdomain', 0.45]],
+  'kargo-sms': [['regsender', 0.3], ['personal', 0.22], ['inapp', 0.35]],
+  'stream-site': [['nohttps', 0.32], ['domain', 0.42], ['prize', 0.28], ['cardreq', 0.4]],
+  'cloud-mail': [['official', 0.38], ['personal', 0.22], ['inapp', 0.3], ['pwwarn', 0.2]],
+  'market-sms': [['foreign', 0.34], ['prize', 0.28], ['urgency', 0.26], ['shortlink', 0.36]],
+  'nova-site': [['secure', 0.45], ['pwwarn', 0.2]],
+  'cloud-phish': [['domain', 0.4], ['urgency', 0.26], ['generic', 0.18], ['shortlink', 0.36]],
+  'market-mail': [['official', 0.38], ['orderref', 0.24], ['personal', 0.22], ['official', 0.3]],
+}
+
 // Not taşıyan parçalara sırayla numara verir (rozet + açıklama listesi için)
 function annotate(c) {
   let n = 0
@@ -206,7 +239,8 @@ function annotate(c) {
     (arr ?? []).map((p) => {
       if (p.flag && p.note) {
         n += 1
-        notes.push({ n, flag: p.flag, note: p.note })
+        const [fk, w] = WEIGHTS[c.id]?.[n - 1] ?? [null, 0]
+        notes.push({ n, flag: p.flag, note: p.note, f: fk ? F[fk] : null, w })
         return { ...p, n }
       }
       return p
@@ -233,7 +267,7 @@ const BRAND_COLOR = {
 
 const TYPE_LABEL = { email: L('E-POSTA', 'EMAIL'), sms: L('SMS', 'SMS'), site: L('SİTE', 'WEBSITE') }
 
-const EASE = [0.2, 0.8, 0.2, 1]
+const EASE = [0.22, 1, 0.36, 1]
 
 function shuffle(arr) {
   const a = [...arr]
@@ -257,32 +291,30 @@ function Seg({ p, revealed, light, reduce }) {
   const text = t(p.t)
   if (!revealed || !p.flag) return <span>{text}</span>
   const bad = p.flag === 'bad'
-  const marker = bad
-    ? light ? 'rgba(255,59,48,.22)' : 'rgba(255,59,48,.35)'
-    : light ? 'rgba(0,210,106,.28)' : 'rgba(0,210,106,.3)'
-  const delay = reduce ? 0 : (p.n ?? 0) * 0.16
+  const tint = bad ? 'rgba(212,72,95,.16)' : 'rgba(70,181,143,.16)'
+  const delay = reduce ? 0 : (p.n ?? 0) * 0.12
   return (
     <motion.span
       initial={reduce ? false : { backgroundSize: '0% 100%' }}
       animate={{ backgroundSize: '100% 100%' }}
-      transition={{ delay, duration: 0.45, ease: EASE }}
+      transition={{ delay, duration: 0.5, ease: EASE }}
       style={{
-        backgroundImage: `linear-gradient(${marker}, ${marker})`,
+        backgroundImage: `linear-gradient(${tint}, ${tint})`,
         backgroundRepeat: 'no-repeat',
         boxDecorationBreak: 'clone',
         WebkitBoxDecorationBreak: 'clone',
       }}
-      className={`underline decoration-[3px] underline-offset-4 ${bad ? 'decoration-danger' : 'decoration-safe'} ${
-        light ? '' : bad ? 'text-paper' : 'text-paper'
-      }`}
+      className={`underline decoration-1 underline-offset-[5px] ${bad ? 'decoration-danger' : 'decoration-safe'} ${light ? '' : 'text-paper'}`}
     >
       {text}
       {p.n && (
         <motion.sup
-          initial={reduce ? false : { scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ delay: delay + 0.15, type: 'spring', stiffness: 500, damping: 22 }}
-          className="ml-1 inline-grid h-4 min-w-4 place-items-center bg-ink px-0.5 align-super font-mono text-[9px] font-extrabold text-paper no-underline"
+          initial={reduce ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: delay + 0.2, duration: 0.3 }}
+          className={`ml-1 inline-grid h-4 min-w-4 place-items-center rounded-full border align-super font-mono text-[9px] font-semibold no-underline ${
+            bad ? 'border-danger text-danger' : 'border-safe text-safe'
+          }`}
         >
           {p.n}
         </motion.sup>
@@ -300,36 +332,40 @@ function EmailView({ c, revealed, reduce }) {
   const { t } = useLang()
   const { from, subject, cta } = c.meta
   return (
-    <div className="brut-card-paper">
-      <div className="border-b-2 border-ink px-4 py-3 text-sm sm:px-5">
-        <p className="break-words">
-          <span className="kicker mr-2 text-ink/50">{t('Kimden', 'From')}</span>
-          <Segs parts={from} revealed={revealed} light reduce={reduce} />
+    <div className="panel hud">
+      <div className="flex items-center justify-between border-b border-line px-5 py-2.5">
+        <span className="kicker text-mute">{t('Gelen kutusu', 'Inbox')}</span>
+        <span className="font-mono text-[11px] text-mute">10:42</span>
+      </div>
+      <div className="space-y-1.5 border-b border-line px-5 py-4 text-sm">
+        <p className="break-words text-paper/90">
+          <span className="mr-3 font-mono text-[11px] tracking-widest text-mute uppercase">{t('Kimden', 'From')}</span>
+          <Segs parts={from} revealed={revealed} reduce={reduce} />
         </p>
-        <p className="mt-1.5 font-bold break-words">
-          <span className="kicker mr-2 font-semibold text-ink/50">{t('Konu', 'Subject')}</span>
-          <Segs parts={subject} revealed={revealed} light reduce={reduce} />
+        <p className="break-words font-medium text-paper">
+          <span className="mr-3 font-mono text-[11px] tracking-widest text-mute uppercase">{t('Konu', 'Subject')}</span>
+          <Segs parts={subject} revealed={revealed} reduce={reduce} />
         </p>
       </div>
-      <div className="px-4 py-5 text-[15px] leading-relaxed whitespace-pre-line sm:px-5">
-        <Segs parts={c.parts} revealed={revealed} light reduce={reduce} />
+      <div className="px-5 py-6 text-[15px] leading-relaxed whitespace-pre-line text-paper/85">
+        <Segs parts={c.parts} revealed={revealed} reduce={reduce} />
       </div>
       {cta && (
-        <div className="px-4 pb-5 sm:px-5">
+        <div className="px-5 pb-6">
           <div
             aria-hidden="true"
-            className="inline-block cursor-default px-4 py-2.5 text-sm font-bold text-white"
+            className="inline-block cursor-default rounded-sm px-4 py-2.5 text-sm font-semibold text-white"
             style={{ background: BRAND_COLOR[c.brand] }}
           >
             {t(cta.label)}
           </div>
-          <p className="mt-2 font-mono text-[11px] break-all text-ink/60">
-            <span className="text-ink/40">{t('bağlantı', 'link')} → </span>
-            <Segs parts={cta.url} revealed={revealed} light reduce={reduce} />
+          <p className="mt-3 font-mono text-[11px] break-all text-mute">
+            <span className="text-mute/70">{t('bağlantı', 'link')} → </span>
+            <Segs parts={cta.url} revealed={revealed} reduce={reduce} />
           </p>
         </div>
       )}
-      <p className="border-t-2 border-ink px-4 py-2.5 font-mono text-[11px] tracking-widest text-ink/50 uppercase sm:px-5">{c.brand}</p>
+      <p className="border-t border-line px-5 py-2.5 font-mono text-[11px] tracking-widest text-mute uppercase">{c.brand}</p>
     </div>
   )
 }
@@ -337,19 +373,17 @@ function EmailView({ c, revealed, reduce }) {
 function SmsView({ c, revealed, reduce }) {
   const { t } = useLang()
   return (
-    <div className="mx-auto w-full max-w-sm border-[6px] border-paper bg-ink p-3 shadow-[8px_8px_0_#ffd400]">
-      <div className="mx-auto mb-3 h-3 w-20 bg-paper/20" aria-hidden="true" />
-      <div className="flex flex-col items-center gap-1 border-b-2 border-paper/20 pb-3">
-        <div className="grid h-10 w-10 place-items-center bg-paper font-mono text-sm font-extrabold text-ink">
-          {c.brand[0]}
-        </div>
+    <div className="mx-auto w-full max-w-[340px] rounded-[2rem] border border-line bg-ink-2 p-3 shadow-[0_30px_80px_-30px_rgba(0,0,0,.9)]">
+      <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-line" aria-hidden="true" />
+      <div className="flex flex-col items-center gap-1 border-b border-line pb-3">
+        <div className="grid h-10 w-10 place-items-center rounded-full border border-gold/50 font-mono text-sm text-gold">{c.brand[0]}</div>
         <p className="font-mono text-xs text-paper">
           <Segs parts={c.meta.sender} revealed={revealed} reduce={reduce} />
         </p>
-        <p className="kicker text-[10px] text-paper/50">{t('Kısa mesaj · Bugün 10:42', 'Text message · Today 10:42')}</p>
+        <p className="font-mono text-[10px] tracking-widest text-mute uppercase">{t('Kısa mesaj · Bugün 10:42', 'Text message · Today 10:42')}</p>
       </div>
-      <div className="min-h-48 px-1 py-4">
-        <div className="max-w-[88%] border-2 border-paper/30 bg-ink-2 px-4 py-3 text-sm leading-relaxed text-paper">
+      <div className="min-h-48 px-1 py-5">
+        <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-ink-3 px-4 py-3 text-sm leading-relaxed text-paper/90">
           <Segs parts={c.parts} revealed={revealed} reduce={reduce} />
         </div>
       </div>
@@ -370,19 +404,18 @@ function SiteView({ c, revealed, reduce }) {
   const { secure, url, title, fields, button } = c.meta
   const color = BRAND_COLOR[c.brand]
   return (
-    <div className="border-2 border-paper bg-ink shadow-[8px_8px_0_#ffd400]">
-      {/* Tarayıcı çubuğu */}
-      <div className="flex items-center gap-2 border-b-2 border-paper bg-ink-2 px-2.5 py-2 sm:gap-3 sm:px-3">
+    <div className="hud overflow-hidden border border-line bg-ink-2 shadow-[0_30px_80px_-30px_rgba(0,0,0,.9)]">
+      <div className="flex items-center gap-3 border-b border-line px-3 py-2.5">
         <div className="hidden gap-1.5 sm:flex" aria-hidden="true">
-          <span className="h-3 w-3 border-2 border-paper/60" />
-          <span className="h-3 w-3 border-2 border-paper/60" />
-          <span className="h-3 w-3 border-2 border-paper/60" />
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
+          <span className="h-2.5 w-2.5 rounded-full bg-line" />
         </div>
-        <div className="flex min-w-0 flex-1 items-center gap-2 border-2 border-paper/30 bg-ink px-2.5 py-1.5 font-mono text-[11px] text-paper/80">
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-sm border border-line bg-ink px-3 py-1.5 font-mono text-[11px] text-paper/80">
           {secure ? (
-            <span className="text-paper/60"><LockIcon /></span>
+            <span className="text-safe"><LockIcon /></span>
           ) : (
-            <span className="shrink-0 bg-danger px-1.5 py-0.5 text-[10px] font-bold text-paper">⚠ {t('Güvenli değil', 'Not secure')}</span>
+            <span className="shrink-0 font-semibold text-danger">⚠ {t('Güvenli değil', 'Not secure')}</span>
           )}
           <span className="min-w-0 truncate">
             <Segs parts={url} revealed={revealed} reduce={reduce} />
@@ -390,25 +423,23 @@ function SiteView({ c, revealed, reduce }) {
         </div>
       </div>
       {/* Sahte sayfa: tamamen işlevsiz görsel (gerçek input yok) */}
-      <div className="paper pointer-events-none relative px-4 py-6 select-none sm:px-8">
-        <span className="absolute top-3 right-3 bg-ink px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest text-hazard">
+      <div className="pointer-events-none relative bg-[#f4f1ea] px-5 py-7 text-[#10162c] select-none sm:px-8">
+        <span className="absolute top-3 right-3 border border-[#10162c]/30 px-2 py-0.5 font-mono text-[9px] tracking-widest text-[#10162c]/60">
           {t('SİMÜLASYON', 'SIMULATION')}
         </span>
-        <p className="text-xl font-black" style={{ color }}>
-          {c.brand}
-        </p>
+        <p className="text-xl font-semibold" style={{ color }}>{c.brand}</p>
         <p className="mt-3 text-[15px] leading-relaxed">
           <Segs parts={c.parts} revealed={revealed} light reduce={reduce} />
         </p>
-        <div aria-hidden="true" className="mx-auto mt-5 max-w-sm border-2 border-ink/80 bg-white p-4 sm:p-5">
-          <p className="mb-4 font-bold">{t(title)}</p>
+        <div aria-hidden="true" className="mx-auto mt-5 max-w-sm rounded-sm border border-[#10162c]/15 bg-white p-5 shadow-sm">
+          <p className="mb-4 font-semibold">{t(title)}</p>
           {fields.map((f, i) => (
             <div key={i} className="mb-3">
-              <div className="mb-1 text-xs text-ink/60">{t(f)}</div>
-              <div className="h-10 border-2 border-ink/25 bg-paper/60" />
+              <div className="mb-1 text-xs text-[#10162c]/60">{t(f)}</div>
+              <div className="h-10 rounded-sm border border-[#10162c]/20 bg-[#f4f1ea]" />
             </div>
           ))}
-          <div className="mt-4 py-2.5 text-center text-sm font-bold text-white" style={{ background: color }}>
+          <div className="mt-4 rounded-sm py-2.5 text-center text-sm font-semibold text-white" style={{ background: color }}>
             {t(button)}
           </div>
         </div>
@@ -423,24 +454,105 @@ function CaseView(props) {
   return <EmailView {...props} />
 }
 
-// Cevap sonrası kartın üstüne inen damga
-function Stamp({ verdict, reduce }) {
+// ───────────────────────── Model analizi (açıklanabilir skor) ─────────────────────────
+// Lojistik regresyon tarzı: z = b + Σ katkı ; p = 1 / (1 + e^-z)
+// Katkılar vakadaki işaretlerden gelir: tehlike işareti +w (oltalama yönü), güven işareti −w (güvenli yönü).
+const BIAS = -0.2
+
+function scoreCase(c) {
+  const feats = c.notes
+    .filter((n) => n.f)
+    .map((n) => ({ key: n.n, label: n.f, value: n.flag === 'bad' ? n.w : -n.w }))
+    .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
+  const z = BIAS + feats.reduce((s, f) => s + f.value, 0)
+  const p = 1 / (1 + Math.exp(-z))
+  return { feats, z, p }
+}
+
+function ModelPanel({ c, reduce }) {
   const { t } = useLang()
-  const phish = verdict === 'phish'
+  const { feats, z, p } = useMemo(() => scoreCase(c), [c])
+  const [pct, setPct] = useState(reduce ? Math.round(p * 100) : 0)
+  useEffect(() => {
+    if (reduce) { setPct(Math.round(p * 100)); return }
+    const ctrl = animate(0, p * 100, { duration: 1.1, ease: 'easeOut', onUpdate: (v) => setPct(Math.round(v)) })
+    return () => ctrl.stop()
+  }, [p, reduce])
+  const maxAbs = Math.max(0.5, ...feats.map((f) => Math.abs(f.value)))
+  const phishy = p >= 0.5
+
   return (
     <motion.div
-      initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 2.2, rotate: -18 }}
-      animate={{ opacity: 1, scale: 1, rotate: -8 }}
-      transition={{ duration: 0.35, ease: EASE }}
-      className="pointer-events-none absolute top-4 right-2 z-10 sm:-right-4"
-      aria-hidden="true"
+      initial={reduce ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: reduce ? 0 : 0.15, duration: 0.6, ease: EASE }}
+      className="panel hud mt-6 px-5 py-5"
     >
-      <span
-        className={`stamp bg-ink/90 text-3xl sm:text-5xl ${phish ? 'text-danger' : 'text-safe'}`}
-        style={{ transform: 'none' }}
-      >
-        {phish ? t('OLTALAMA', 'PHISHING') : t('GÜVENLİ', 'SAFE')}
-      </span>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="kicker">{t('Model analizi', 'Model analysis')}</p>
+        <p className="font-mono text-[10px] text-mute">z = {z.toFixed(2)}</p>
+      </div>
+
+      <div className="mt-4 flex items-end justify-between gap-4">
+        <div>
+          <p className="font-mono text-[11px] tracking-widest text-mute uppercase">{t('Oltalama olasılığı', 'Phishing probability')}</p>
+          <p className={`mt-1 font-mono text-5xl font-medium tabular-nums ${phishy ? 'text-danger' : 'text-safe'}`}>
+            {pct}<span className="text-2xl text-mute">%</span>
+          </p>
+        </div>
+        <p className={`mb-2 font-mono text-[11px] tracking-widest uppercase ${phishy ? 'text-danger' : 'text-safe'}`}>
+          {phishy ? t('Sınıf: oltalama', 'Class: phishing') : t('Sınıf: güvenli', 'Class: legitimate')}
+        </p>
+      </div>
+
+      {/* Olasılık çubuğu, 0.5 eşiği işaretli */}
+      <div className="relative mt-3 h-1.5 bg-line" aria-hidden="true">
+        <motion.div
+          className={`absolute inset-y-0 left-0 ${phishy ? 'bg-danger' : 'bg-safe'}`}
+          initial={reduce ? false : { width: '0%' }}
+          animate={{ width: `${p * 100}%` }}
+          transition={{ duration: 1.1, ease: EASE }}
+        />
+        <span className="absolute -top-1.5 left-1/2 h-4.5 w-px bg-gold" />
+      </div>
+      <div className="mt-1 flex justify-between font-mono text-[10px] text-mute" aria-hidden="true">
+        <span>0</span><span className="text-gold">{t('eşik 0.5', 'threshold 0.5')}</span><span>100</span>
+      </div>
+
+      {/* Özellik katkıları (SHAP benzeri) */}
+      <p className="mt-6 font-mono text-[11px] tracking-widest text-mute uppercase">{t('Özellik katkıları', 'Feature contributions')}</p>
+      <ul className="mt-3 space-y-2.5">
+        {feats.map((f, i) => {
+          const w = `${(Math.abs(f.value) / maxAbs) * 50}%`
+          const pos = f.value > 0
+          return (
+            <li key={f.key} className="grid grid-cols-[minmax(0,9.5rem)_1fr_3rem] items-center gap-3">
+              <span className="truncate font-mono text-[11px] text-paper/80" title={t(f.label)}>{t(f.label)}</span>
+              <span className="relative h-2" aria-hidden="true">
+                <span className="absolute inset-y-[-3px] left-1/2 w-px bg-line" />
+                <motion.span
+                  className={`absolute inset-y-0 ${pos ? 'left-1/2 bg-danger' : 'right-1/2 bg-safe'}`}
+                  initial={reduce ? false : { width: '0%' }}
+                  animate={{ width: w }}
+                  transition={{ delay: reduce ? 0 : 0.3 + i * 0.12, duration: 0.6, ease: EASE }}
+                />
+              </span>
+              <span className={`text-right font-mono text-[11px] tabular-nums ${pos ? 'text-danger' : 'text-safe'}`}>
+                {pos ? '+' : '−'}{Math.abs(f.value).toFixed(2)}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="mt-2 flex justify-between font-mono text-[10px] text-mute" aria-hidden="true">
+        <span>← {t('güvenli', 'legit')}</span><span>{t('oltalama', 'phishing')} →</span>
+      </div>
+      <p className="mt-4 border-t border-line pt-3 font-mono text-[10px] leading-relaxed text-mute">
+        {t(
+          'Lojistik regresyon tarzı açıklanabilir skor · özellik katkıları (temsili) · b = −0.20',
+          'Logistic-regression style explainable score · feature contributions (illustrative) · b = −0.20'
+        )}
+      </p>
     </motion.div>
   )
 }
@@ -518,185 +630,161 @@ export default function PhishingLab() {
     return { label: t('Durum', 'Status'), value: t('Hiçbir hileye kanmadın.', "You didn't fall for a single trick.") }
   }, [answers, order, t])
 
-  const resultTone = score >= 6 ? 'text-safe' : score >= 4 ? 'text-hazard' : 'text-danger'
+  const resultTone = score >= 6 ? 'text-safe' : score >= 4 ? 'text-gold' : 'text-danger'
 
   return (
     <section id="lab" ref={sectionRef} className="relative min-h-svh overflow-x-clip">
-      <div className="hazard-thin h-3 w-full" aria-hidden="true" />
-      <div className="mx-auto max-w-7xl px-6 py-20 md:px-10 md:py-28">
+      <div className="mx-auto max-w-6xl px-6 py-24 md:px-12 md:py-32">
         {/* Başlık bloğu */}
-        <div className="grid gap-6 md:grid-cols-12 md:items-end">
-          <div className="md:col-span-4">
-            <span
-              aria-hidden="true"
-              className="display block text-[7rem] leading-none text-transparent [-webkit-text-stroke:2px_#f2efe6] md:text-[11rem]"
-            >
-              02B
-            </span>
+        <p className="kicker">{t('Laboratuvar — 8 vaka', 'Laboratory — 8 cases')}</p>
+        <div className="mt-4 h-px w-16 bg-gold/50" aria-hidden="true" />
+        <h2 className="display mt-6 text-5xl text-paper md:text-7xl">
+          {t('Hangisi', 'Which one is')} <em>{t('gerçek?', 'real?')}</em>
+        </h2>
+        <p className="mt-5 max-w-xl text-base leading-relaxed text-paper/75 md:text-lg">
+          {t(
+            'Sekiz mesaj: bazıları gerçek, bazıları oltalama. Karar ver; model kararının arkasındaki işaretleri göstersin.',
+            'Eight messages: some real, some phishing. Decide, and the model will show the signals behind the call.'
+          )}
+        </p>
+
+        {/* İlerleme: 8 ince segment */}
+        <div className="mt-12 flex items-center gap-4">
+          <div className="flex flex-1 gap-1.5" aria-label={t('İlerleme', 'Progress')}>
+            {order.map((c, i) => {
+              const a = answers[c.id]
+              const cls = a ? (a.correct ? 'bg-safe' : 'bg-danger') : i === idx && !done ? 'bg-gold' : 'bg-line'
+              return <span key={c.id} className={`h-[3px] flex-1 transition-colors duration-500 ${cls}`} />
+            })}
           </div>
-          <div className="md:col-span-8">
-            <p className="kicker text-hazard">{t('Oltalama laboratuvarı · 8 vaka', 'Phishing lab · 8 cases')}</p>
-            <h2 className="display mt-3 text-5xl text-paper sm:text-6xl md:text-8xl">
-              {t('Hangisi', 'Which one')} <span className="text-hazard">{t('gerçek?', 'is real?')}</span>
-            </h2>
-            <p className="mt-5 max-w-prose text-lg leading-snug text-paper/70">
-              {t(
-                'E-posta, SMS ve web sitesi. Bazıları gerçek, bazıları oltalama. İncele, karar ver; ardından neyi kaçırdığını işaretleriyle gösterelim.',
-                "Emails, texts and websites. Some are real, some are phishing. Inspect, decide, and we'll mark exactly what you missed."
-              )}
-            </p>
-          </div>
+          <p className="shrink-0 font-mono text-[11px] tracking-widest text-mute tabular-nums">
+            {String(done ? order.length : idx + 1).padStart(2, '0')}/{String(order.length).padStart(2, '0')} · {t('Skor', 'Score')} {score}
+          </p>
         </div>
 
-        <div className="mt-12 grid gap-8 md:grid-cols-12">
-          {/* Sol: ilerleme + vaka künyesi */}
-          <aside className="md:col-span-3">
-            <div className="flex items-center justify-between gap-4 md:block">
-              <div className="flex flex-wrap gap-1.5" aria-label={t('İlerleme', 'Progress')}>
-                {order.map((c, i) => {
-                  const a = answers[c.id]
-                  const cls = a
-                    ? a.correct ? 'bg-safe border-safe' : 'bg-danger border-danger'
-                    : i === idx && !done ? 'bg-hazard border-hazard' : 'border-paper/40'
-                  return <span key={c.id} className={`h-4 w-4 border-2 ${cls}`} />
-                })}
-              </div>
-              <p className="kicker shrink-0 text-paper/60 md:mt-4">
-                {done ? `${order.length}/${order.length}` : `${idx + 1}/${order.length}`} · {t('Skor', 'Score')} {score}
-              </p>
-            </div>
-
-            {!done && current && (
-              <div className="mt-6 hidden md:block">
-                <p className="kicker text-paper/50">{t('Vaka', 'Case')}</p>
-                <p className="display text-[6rem] text-hazard">{String(idx + 1).padStart(2, '0')}</p>
-                <span className="kicker mt-2 inline-block border-2 border-paper px-2 py-1 text-paper">{t(TYPE_LABEL[current.type])}</span>
-                <p className="mt-6 font-mono text-[11px] leading-relaxed text-paper/40">
-                  ← {t('güvenli', 'safe')} · → {t('oltalama', 'phishing')} · Enter {t('sonraki', 'next')}
+        <AnimatePresence mode="wait" initial={false}>
+          {!done ? (
+            <motion.div
+              key={current.id + lang}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.5, ease: EASE }}
+              className="mt-10 grid gap-8 md:grid-cols-12 md:gap-10"
+            >
+              {/* Sol: vaka */}
+              <div className="min-w-0 md:col-span-7">
+                <p className="mb-4 font-mono text-[11px] tracking-widest text-mute uppercase">
+                  {t('Vaka', 'Case')} {String(idx + 1).padStart(2, '0')} · {t(TYPE_LABEL[current.type])} · {current.brand}
                 </p>
-              </div>
-            )}
-          </aside>
+                <CaseView c={current} revealed={!!answer} reduce={reduce} />
 
-          {/* Orta: içerik */}
-          <div className="min-w-0 md:col-span-8 md:col-start-5">
-            <AnimatePresence mode="wait" initial={false}>
-              {!done ? (
-                <motion.div
-                  key={current.id + lang}
-                  initial={reduce ? { opacity: 0 } : { opacity: 0, x: 80 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={reduce ? { opacity: 0 } : { opacity: 0, x: -80 }}
-                  transition={{ duration: 0.4, ease: EASE }}
-                >
-                  <p className="kicker mb-3 text-paper/60 md:hidden">
-                    {t('Vaka', 'Case')} {String(idx + 1).padStart(2, '0')} · {t(TYPE_LABEL[current.type])}
-                  </p>
-
-                  <motion.div
-                    className="relative"
-                    animate={answer && !answer.correct && !reduce ? { x: [0, -10, 10, -7, 7, -3, 0] } : { x: 0 }}
-                    transition={{ duration: 0.45 }}
-                  >
-                    <CaseView c={current} revealed={!!answer} reduce={reduce} />
-                    {answer && <Stamp verdict={current.verdict} reduce={reduce} />}
-                  </motion.div>
-
-                  {!answer ? (
-                    <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5">
-                      <button onClick={() => choose('safe')} className="brut-btn !bg-safe min-h-16 !px-3 text-xl !text-ink sm:text-2xl">
-                        ✓ {t('Güvenli', 'Safe')}
-                      </button>
-                      <button onClick={() => choose('phish')} className="brut-btn !bg-danger min-h-16 !px-3 text-xl !text-paper sm:text-2xl">
-                        ⚠ {t('Oltalama', 'Phishing')}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="mt-8">
-                      <motion.div
-                        initial={reduce ? false : { clipPath: 'inset(0% 100% 0% 0%)' }}
-                        animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
-                        transition={{ duration: 0.45, ease: EASE }}
-                        className={`border-2 px-4 py-4 ${answer.correct ? 'border-safe bg-safe text-ink' : 'border-danger bg-danger text-paper'}`}
-                        role="status"
+                {answer && (
+                  <ol className="mt-8 border-t border-line">
+                    {current.notes.map((n) => (
+                      <motion.li
+                        key={n.n}
+                        initial={reduce ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ delay: reduce ? 0 : 0.2 + n.n * 0.08, duration: 0.4 }}
+                        className="flex items-start gap-3 border-b border-line py-3 text-[15px] leading-snug text-paper/80"
                       >
-                        <p className="display text-3xl sm:text-4xl">
-                          {answer.correct ? t('Doğru.', 'Correct.') : t('Yanlış.', 'Wrong.')}{' '}
-                          <span className="opacity-80">
-                            {current.verdict === 'phish'
-                              ? t('Bu bir oltalamaydı.', 'This was phishing.')
-                              : t('Bu mesaj gerçekti.', 'This one was real.')}
-                          </span>
-                        </p>
-                        <p className="mt-2 text-[15px] leading-snug font-medium">{t(current.explain)}</p>
-                      </motion.div>
+                        <span
+                          className={`mt-0.5 grid h-5 min-w-5 shrink-0 place-items-center rounded-full border font-mono text-[10px] ${
+                            n.flag === 'bad' ? 'border-danger text-danger' : 'border-safe text-safe'
+                          }`}
+                        >
+                          {n.n}
+                        </span>
+                        <span>{t(n.note)}</span>
+                      </motion.li>
+                    ))}
+                  </ol>
+                )}
+              </div>
 
-                      <ol className="mt-6 border-t-2 border-paper">
-                        {current.notes.map((n) => (
-                          <motion.li
-                            key={n.n}
-                            initial={reduce ? false : { opacity: 0, x: -12 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: reduce ? 0 : 0.2 + n.n * 0.1, duration: 0.35, ease: EASE }}
-                            className="flex items-start gap-3 border-b-2 border-paper/20 py-3 text-[15px] leading-snug text-paper/85"
-                          >
-                            <span
-                              className={`grid h-6 min-w-6 shrink-0 place-items-center border-2 bg-ink font-mono text-[11px] font-extrabold text-paper ${
-                                n.flag === 'bad' ? 'border-danger' : 'border-safe'
-                              }`}
-                            >
-                              {n.n}
-                            </span>
-                            <span className={`mt-0.5 kicker shrink-0 text-[10px] ${n.flag === 'bad' ? 'text-danger' : 'text-safe'}`}>
-                              {n.flag === 'bad' ? t('Tehlike', 'Red flag') : t('Güven', 'Trust')}
-                            </span>
-                            <span>{t(n.note)}</span>
-                          </motion.li>
-                        ))}
-                      </ol>
-
-                      <button onClick={next} className="brut-btn mt-8 min-h-14 w-full text-lg">
-                        {idx < order.length - 1 ? t('Sonraki vaka →', 'Next case →') : t('Sonucu gör →', 'See result →')}
+              {/* Sağ: karar + model analizi */}
+              <div className="min-w-0 md:col-span-5">
+                {!answer ? (
+                  <div className="md:sticky md:top-28">
+                    <p className="kicker">{t('Karar', 'Decision')}</p>
+                    <p className="mt-3 text-paper/75">
+                      {t('Bu mesaj gerçek mi, oltalama mı?', 'Is this message legitimate or phishing?')}
+                    </p>
+                    <div className="mt-6 grid gap-3">
+                      <button
+                        onClick={() => choose('safe')}
+                        className="btn-ghost min-h-14 w-full justify-between border-safe/60 !text-safe hover:!border-safe hover:bg-safe/10"
+                      >
+                        <span>{t('Güvenli', 'Legitimate')}</span><span aria-hidden="true">←</span>
+                      </button>
+                      <button
+                        onClick={() => choose('phish')}
+                        className="btn-ghost min-h-14 w-full justify-between border-danger/60 !text-danger hover:!border-danger hover:bg-bordo/40"
+                      >
+                        <span>{t('Oltalama', 'Phishing')}</span><span aria-hidden="true">→</span>
                       </button>
                     </div>
-                  )}
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="result"
-                  initial={reduce ? { opacity: 0 } : { opacity: 0, clipPath: 'inset(0% 0% 100% 0%)' }}
-                  animate={{ opacity: 1, clipPath: 'inset(0% 0% 0% 0%)' }}
-                  transition={{ duration: 0.5, ease: EASE }}
-                  className="brut-card overflow-hidden"
-                >
-                  <div className={`${score >= 6 ? 'hazard' : 'hazard-red'} h-4`} aria-hidden="true" />
-                  <div className="px-6 py-10 text-center sm:px-10">
-                    <p className="kicker text-paper/60">{t('Sonuç', 'Result')}</p>
-                    <p className="display mt-4 text-[7rem] text-paper tabular-nums sm:text-[10rem]">
-                      {shown}
-                      <span className="text-paper/30">/{order.length}</span>
+                    <p className="mt-5 font-mono text-[10px] leading-relaxed tracking-widest text-mute uppercase">
+                      ← {t('güvenli', 'legit')} · → {t('oltalama', 'phishing')} · Enter {t('sonraki', 'next')}
                     </p>
+                  </div>
+                ) : (
+                  <div role="status">
                     <motion.div
-                      initial={reduce ? false : { opacity: 0, scale: 2, rotate: -15 }}
-                      animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                      transition={{ delay: reduce ? 0 : 1.1, duration: 0.35, ease: EASE }}
-                      className="mt-2"
+                      initial={reduce ? false : { opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.5 }}
                     >
-                      <span className={`stamp text-3xl sm:text-4xl ${resultTone}`}>{titleFor(score, t)}</span>
+                      <p className="kicker">{t('Sınıflandırma', 'Classification')}</p>
+                      <p className={`display mt-3 text-5xl md:text-6xl ${current.verdict === 'phish' ? 'text-danger' : 'text-safe'}`}>
+                        {current.verdict === 'phish' ? t('Oltalama', 'Phishing') : t('Güvenli', 'Legitimate')}
+                      </p>
+                      <p className={`mt-3 font-mono text-[11px] tracking-widest uppercase ${answer.correct ? 'text-safe' : 'text-danger'}`}>
+                        {answer.correct ? t('● Doğru tahmin', '● Correct call') : t('● Yanlış tahmin', '● Wrong call')}
+                      </p>
+                      <p className="mt-4 text-[15px] leading-relaxed text-paper/75">{t(current.explain)}</p>
                     </motion.div>
-                    <div className="mx-auto mt-8 max-w-md border-t-2 border-paper/30 pt-5">
-                      <p className="kicker text-paper/50">{weakness.label}</p>
-                      <p className="mt-2 text-lg leading-snug font-semibold text-paper">{weakness.value}</p>
-                    </div>
-                    <button onClick={restart} className="brut-btn mt-10 min-h-14 text-lg">
-                      ↻ {t('Tekrar dene', 'Try again')}
+
+                    <ModelPanel c={current} reduce={reduce} />
+
+                    <button onClick={next} className="btn mt-6 min-h-14 w-full">
+                      {idx < order.length - 1 ? t('Sonraki vaka →', 'Next case →') : t('Sonucu gör →', 'See result →')}
                     </button>
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
+                )}
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="result"
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: EASE }}
+              className="panel hud mx-auto mt-12 max-w-2xl px-6 py-14 text-center sm:px-10"
+            >
+              <p className="kicker">{t('Sonuç', 'Result')}</p>
+              <p className="display mt-4 text-8xl text-paper tabular-nums sm:text-9xl">
+                {shown}<span className="text-mute">/{order.length}</span>
+              </p>
+              <motion.p
+                initial={reduce ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: reduce ? 0 : 1.1, duration: 0.5 }}
+                className={`mt-4 font-mono text-sm tracking-[0.25em] uppercase ${resultTone}`}
+              >
+                {titleFor(score, t)}
+              </motion.p>
+              <div className="mx-auto mt-10 max-w-md border-t border-line pt-6">
+                <p className="font-mono text-[11px] tracking-widest text-mute uppercase">{weakness.label}</p>
+                <p className="mt-2 text-lg leading-snug text-paper">{weakness.value}</p>
+              </div>
+              <button onClick={restart} className="btn mt-10 min-h-14">
+                ↻ {t('Tekrar dene', 'Try again')}
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </section>
   )

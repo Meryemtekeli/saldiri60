@@ -14,10 +14,11 @@ function useViewport() {
 }
 
 const ARC_LIFETIME = 4000
-const SAFE = '#00d26a'
-const HAZARD = '#ffd400'
+const SAFE = '#46b58f'
+const GOLD = '#c9a55c'
+const PLUM = '#6d4fb3'
 // Saldırı yayları: kırmızı tonları ağırlıklı, bazıları uyarı sarısı
-const ATTACK_COLORS = ['#ff3b30', '#ff3b30', '#ff6a3d', HAZARD]
+const ATTACK_COLORS = ['#d4485f', '#d4485f', '#d4485f', GOLD, PLUM]
 
 // Her hikâye aşamasında kameranın nereye bakacağı: dünya bir "kamera operatörü" gibi hikâyeyi takip eder
 const CAMERA = {
@@ -39,7 +40,7 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
   const [rings, setRings] = useState([])
 
   const material = useMemo(
-    () => new THREE.MeshPhongMaterial({ color: '#111111', emissive: '#000000', shininess: 4 }),
+    () => new THREE.MeshPhongMaterial({ color: '#0b1430', emissive: '#050a1a', shininess: 6 }),
     []
   )
 
@@ -102,15 +103,15 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
       backgroundColor="rgba(0,0,0,0)"
       globeMaterial={material}
       showAtmosphere
-      atmosphereColor={phase === 'savunma' ? SAFE : HAZARD}
-      atmosphereAltitude={0.12}
+      atmosphereColor={phase === 'savunma' ? SAFE : PLUM}
+      atmosphereAltitude={0.18}
       hexPolygonsData={countries}
       hexPolygonResolution={3}
       hexPolygonMargin={0.62}
       hexPolygonUseDots
-      hexPolygonColor={() => 'rgba(242,239,230,0.35)'}
+      hexPolygonColor={() => 'rgba(201,165,92,0.45)'}
       arcsData={arcs}
-      arcColor={(d) => ['rgba(255,255,255,0.25)', d.color]}
+      arcColor={(d) => ['rgba(236,230,216,0.12)', d.color]}
       arcStroke={0.9}
       arcAltitudeAutoScale={0.45}
       arcDashLength={0.6}
@@ -127,9 +128,9 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
       htmlElementsData={phase === 'hero' ? [TARGET] : []}
       htmlElement={() => {
         const el = document.createElement('div')
-        el.innerHTML = `<div style="display:flex;align-items:center;gap:6px;transform:translate(-7px,-50%);pointer-events:none">
-          <span style="width:12px;height:12px;background:${HAZARD};border:2px solid #0a0a0a"></span>
-          <span style="font:800 12px 'JetBrains Mono',monospace;background:${HAZARD};color:#0a0a0a;padding:3px 7px;border:2px solid #0a0a0a;letter-spacing:.1em">ELAZIĞ</span></div>`
+        el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;transform:translate(-5px,-50%);pointer-events:none">
+          <span style="width:9px;height:9px;border:1px solid ${GOLD};background:rgba(201,165,92,.35);box-shadow:0 0 10px ${GOLD}"></span>
+          <span style="font:500 11px 'IBM Plex Mono',monospace;background:#070d1f;color:${GOLD};padding:3px 8px;border:1px solid rgba(201,165,92,.6);letter-spacing:.2em">ELAZIĞ</span></div>`
         return el
       }}
     />

@@ -1,74 +1,108 @@
 @import "tailwindcss";
 
-/* ───────── TEHLİKE ŞERİDİ tasarım sistemi ─────────
-   Siyah zemin · kirli beyaz kağıt · uyarı sarısı · saldırı kırmızısı
-   Köşe yuvarlama yok, bulanıklık yok, sert gölgeler, kalın çizgiler. */
+/* ───────── OPERASYON MERKEZİ tasarım sistemi ─────────
+   Gece laciverti zemin · altın ince çizgiler · bordo tehlike · mor ikincil.
+   Bir istihbarat brifingi / simülasyon konsolu: sakin, hassas, ferah. */
 @theme {
-  --color-ink: #0a0a0a;
-  --color-ink-2: #141414;
-  --color-paper: #f2efe6;
-  --color-hazard: #ffd400;
-  --color-danger: #ff3b30;
-  --color-safe: #00d26a;
-  /* eski sınıflar kırılmasın diye eşlemeler */
-  --color-panel: #141414;
-  --color-violet: #ffd400;
+  --color-ink: #070d1f;        /* zemin: gece laciverti */
+  --color-ink-2: #0d1630;      /* panel */
+  --color-ink-3: #15204a;      /* yükseltilmiş panel */
+  --color-line: #26315a;       /* ince ayraç */
+  --color-paper: #ece6d8;      /* fildişi metin */
+  --color-mute: #8d93ad;       /* ikincil metin */
+  --color-gold: #c9a55c;       /* ana vurgu */
+  --color-gold-2: #e8cf8f;     /* parlak altın */
+  --color-bordo: #8c1d33;      /* tehlike zemin */
+  --color-danger: #d4485f;     /* tehlike metin/çizgi (bordonun okunur tonu) */
+  --color-plum: #6d4fb3;       /* mor ikincil */
+  --color-safe: #46b58f;       /* savunma */
+  /* eski sınıf adları yeni paletle eşlenir */
+  --color-hazard: #c9a55c;
+  --color-panel: #0d1630;
+  --color-violet: #6d4fb3;
 
-  --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 html { scroll-behavior: smooth; }
-body { @apply bg-ink text-paper font-sans antialiased; font-stretch: 100%; }
-::selection { background: var(--color-hazard); color: var(--color-ink); }
-
-/* Dar ve çok kalın başlıklar */
-.display { font-family: var(--font-display); font-weight: 900; font-stretch: 68%; text-transform: uppercase; line-height: 0.86; letter-spacing: -0.01em; }
-.display-wide { font-family: var(--font-display); font-weight: 900; font-stretch: 112%; text-transform: uppercase; line-height: 0.9; }
-.kicker { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; }
-
-/* Uyarı şeritleri */
-.hazard { background: repeating-linear-gradient(-45deg, var(--color-hazard) 0 16px, var(--color-ink) 16px 32px); }
-.hazard-thin { background: repeating-linear-gradient(-45deg, var(--color-hazard) 0 6px, var(--color-ink) 6px 12px); }
-.hazard-red { background: repeating-linear-gradient(-45deg, var(--color-danger) 0 16px, var(--color-ink) 16px 32px); }
-
-/* Kartlar ve butonlar */
-.brut { border: 2px solid currentColor; }
-.brut-card { border: 2px solid var(--color-paper); background: var(--color-ink); box-shadow: 8px 8px 0 var(--color-hazard); }
-.brut-card-paper { border: 2px solid var(--color-ink); background: var(--color-paper); color: var(--color-ink); box-shadow: 8px 8px 0 var(--color-ink); }
-.brut-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  font-family: var(--font-display); font-weight: 900; font-stretch: 85%; text-transform: uppercase; letter-spacing: .02em;
-  border: 2px solid var(--color-ink); background: var(--color-hazard); color: var(--color-ink);
-  padding: .85rem 1.4rem; box-shadow: 5px 5px 0 var(--color-paper);
-  transition: transform .12s ease, box-shadow .12s ease;
+body {
+  @apply bg-ink text-paper font-sans antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 80% -10%, rgba(109,79,179,.18), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(140,29,51,.18), transparent 60%);
+  background-attachment: fixed;
 }
-.brut-btn:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--color-paper); }
-.brut-btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--color-paper); }
-.brut-btn:focus-visible, .brut-btn-ghost:focus-visible { outline: 3px solid var(--color-hazard); outline-offset: 3px; }
-.brut-btn-ghost {
-  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  font-family: var(--font-display); font-weight: 800; font-stretch: 85%; text-transform: uppercase;
-  border: 2px solid currentColor; padding: .85rem 1.4rem; transition: background .12s, color .12s;
-}
-.brut-btn-ghost:hover { background: var(--color-paper); color: var(--color-ink); }
+::selection { background: var(--color-gold); color: var(--color-ink); }
 
-/* Kağıt bölüm: editoryal kontrast */
-.paper {
-  background-color: var(--color-paper); color: var(--color-ink);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E");
+/* Başlıklar: serif, ince ve zarif; büyük ama bağırmayan */
+.display { font-family: var(--font-display); font-weight: 400; font-variation-settings: "opsz" 144; line-height: 1.0; letter-spacing: -0.02em; text-transform: none; }
+.display em, .display i { font-style: italic; color: var(--color-gold-2); }
+.display-wide { font-family: var(--font-display); font-weight: 500; line-height: 1.02; letter-spacing: -0.02em; }
+.kicker { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; color: var(--color-gold); }
+
+/* Eski "şerit" sınıfları: artık ince altın çizgi / tarama deseni */
+.hazard { background: linear-gradient(90deg, transparent, var(--color-gold) 20%, var(--color-gold) 80%, transparent); height: 1px !important; opacity: .7; }
+.hazard-thin { background: linear-gradient(90deg, transparent, var(--color-gold) 15%, var(--color-gold) 85%, transparent); height: 1px !important; opacity: .55; }
+.hazard-red { background: linear-gradient(90deg, transparent, var(--color-danger) 15%, var(--color-danger) 85%, transparent); height: 1px !important; opacity: .7; }
+
+/* Paneller: ince altın çerçeve, köşe işaretleri */
+.brut { border: 1px solid var(--color-line); }
+.brut-card, .panel {
+  position: relative; background: linear-gradient(180deg, rgba(21,32,74,.55), rgba(13,22,48,.75));
+  border: 1px solid var(--color-line); box-shadow: 0 20px 60px -30px rgba(0,0,0,.8);
+}
+.brut-card-paper { position: relative; background: var(--color-paper); color: #10162c; border: 1px solid #cbbf9f; box-shadow: 0 24px 60px -28px rgba(0,0,0,.85); }
+/* HUD köşe braketleri: <div class="hud">…</div> */
+.hud { position: relative; }
+.hud::before, .hud::after { content: ""; position: absolute; width: 14px; height: 14px; border-color: var(--color-gold); pointer-events: none; }
+.hud::before { top: -1px; left: -1px; border-top: 1px solid; border-left: 1px solid; }
+.hud::after { bottom: -1px; right: -1px; border-bottom: 1px solid; border-right: 1px solid; }
+
+/* Butonlar */
+.brut-btn, .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .6rem;
+  font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  background: var(--color-gold); color: var(--color-ink); border: 1px solid var(--color-gold-2);
+  padding: .95rem 1.5rem; transition: background .2s, box-shadow .2s, transform .2s;
+  box-shadow: 0 0 0 0 rgba(201,165,92,.0);
+}
+.brut-btn:hover, .btn:hover { background: var(--color-gold-2); box-shadow: 0 0 32px -6px rgba(201,165,92,.55); }
+.brut-btn:active, .btn:active { transform: translateY(1px); }
+.brut-btn:focus-visible, .brut-btn-ghost:focus-visible, .btn:focus-visible, .btn-ghost:focus-visible { outline: 1px solid var(--color-gold-2); outline-offset: 4px; }
+.brut-btn-ghost, .btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: .6rem;
+  font-family: var(--font-mono); font-size: 13px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase;
+  border: 1px solid var(--color-line); color: var(--color-paper); padding: .95rem 1.5rem; transition: border-color .2s, color .2s;
+}
+.brut-btn-ghost:hover, .btn-ghost:hover { border-color: var(--color-gold); color: var(--color-gold-2); }
+
+/* Eski "kağıt" bölüm → koyu bordo-mor tonlu bölüm (fildişi değil) */
+.paper { background: linear-gradient(180deg, #12112c 0%, #170f2a 100%); color: var(--color-paper); }
+.section-alt { background: linear-gradient(180deg, #12112c 0%, #170f2a 100%); }
+
+/* Arka plan ızgarası (simülasyon hissi) */
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(201,165,92,.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201,165,92,.06) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
-/* Kayan haber bandı */
+/* Kayan bant */
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.marquee { display: flex; width: max-content; animation: marquee 40s linear infinite; }
+.marquee { display: flex; width: max-content; animation: marquee 60s linear infinite; }
 
-/* Mühür / damga */
-.stamp { display: inline-block; border: 3px solid currentColor; padding: .15em .5em; font-family: var(--font-display); font-weight: 900; font-stretch: 75%; text-transform: uppercase; transform: rotate(-4deg); }
+/* Mühür → zarif etiket */
+.stamp { display: inline-block; border: 1px solid currentColor; padding: .3em .7em; font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; transform: none; }
+
+/* Durum noktası */
+@keyframes pulse-dot { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
+.live-dot { width: 7px; height: 7px; border-radius: 9999px; background: var(--color-danger); animation: pulse-dot 1.6s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .marquee { animation: none; }
+  .marquee, .live-dot { animation: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

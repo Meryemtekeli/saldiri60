@@ -1,57 +1,39 @@
-# TEHLİKE ŞERİDİ — tasarım kuralları (tüm bileşenler buna uyar)
+# OPERASYON MERKEZİ — tasarım kuralları v2 (tümü buna uyar; v1 "tehlike şeridi" İPTAL)
 
 ## Ruh
-Editoryal / brutalist uyarı afişi. Bir kaza raporu ve bir iş güvenliği tabelası gibi: kalın, net, sert. Süs yok; her şey bir şey söyler.
+Bir siber güvenlik operasyon merkezinin (SOC) gece vardiyası / gizli bir istihbarat brifingi. Sakin, hassas, pahalı. "Yapay zekâ yapmış" gibi DEĞİL: emoji yok, mor-mavi parlak gradient blob yok, aşırı glow yok, her yerde kart yok. Az öğe, çok boşluk, güçlü hiyerarşi. Jüri mühendis/akademisyen (yapay zekâ, sınıflandırma): her görsel bir veriyi ya da kararı anlatır.
 
-## Renkler (Tailwind tema adları)
-- ink #0a0a0a (ana zemin), ink-2 #141414 (ikincil koyu yüzey)
-- paper #f2efe6 (kirli beyaz; metin ya da "kağıt" bölüm zemini)
-- hazard #ffd400 (uyarı sarısı — ana vurgu, butonlar, gölgeler, şeritler)
-- danger #ff3b30 (SADECE saldırı/tehlike anlamında)
-- safe #00d26a (SADECE savunma/doğru anlamında, az kullan)
-- slate-*, violet, rounded-*, border-white/10, backdrop-blur, gradient yazı KULLANMA.
+## Palet (Tailwind adları)
+- ink #070d1f zemin (gece laciverti), ink-2 #0d1630 panel, ink-3 #15204a yükseltilmiş, line #26315a ayraçlar
+- paper #ece6d8 fildişi metin, mute #8d93ad ikincil metin
+- gold #c9a55c ana vurgu (ince çizgiler, kicker, birincil buton, önemli sayılar), gold-2 #e8cf8f parlak altın (italik vurgular)
+- bordo #8c1d33 tehlike zemini, danger #d4485f tehlike metni/çizgisi
+- plum #6d4fb3 mor ikincil (veri serisi, seçili durum)
+- safe #46b58f savunma/doğru (az)
+- YASAK: yellow/hazard şerit desenleri, kalın 2px beyaz kenarlıklar, sert ofset gölgeler, eğik damgalar, dev outline numaralar, büyük harf bağıran başlıklar, slate-*, emoji.
 
 ## Tipografi
-- Başlıklar: `.display` (Archivo 900, dar, BÜYÜK HARF, satır arası 0.86). Çok büyük: text-6xl..text-[9rem] arası, mobilde text-5xl/6xl.
-- Alternatif geniş başlık: `.display-wide`.
-- Etiketler/meta: `.kicker` (mono, büyük harf, aralıklı) ya da font-mono.
-- Gövde: font-sans (Archivo normal), text-lg, leading-snug, max-w-prose. Renk paper ya da paper/70 (koyu zeminde), ink/70 (kağıtta).
-- Türkçe büyük harf için CSS uppercase yeterli; JS'de toLocaleUpperCase('tr-TR').
+- Başlık: `.display` (Fraunces serif, normal ağırlık 400, büyük ama zarif; text-4xl md:text-6xl, hero'da text-6xl md:text-8xl). Vurgu kelimesi `<em>` ile italik altın (gold-2). BÜYÜK HARF KULLANMA başlıklarda.
+- Etiket/meta/sayı: `.kicker` (IBM Plex Mono 11px, aralıklı, gold) ve font-mono tabular-nums.
+- Gövde: font-sans (IBM Plex Sans) text-base md:text-lg, text-paper/80, leading-relaxed, max-w-xl.
 
-## Yüzeyler
-- Köşe yuvarlama YOK (rounded-none). Gölge: sert, ofsetli (`.brut-card`, `.brut-card-paper`) ya da `shadow-[6px_6px_0_#ffd400]`.
-- Kenarlık: 2px düz (`border-2 border-paper` / `border-ink`). Ayırıcılar: `border-t-2`.
-- Uyarı şeritleri: `.hazard` (kalın), `.hazard-thin` (ince, ör. h-3 bant), `.hazard-red`. Bölüm başı/sonu, kart üst bandı, uyarı kutuları için.
-- Kağıt bölüm: `.paper` sınıfı (kirli beyaz + hafif gren). Bölümler koyu/kağıt dönüşümlü olabilir.
-- Damga: `.stamp` (ör. "OLTALAMA", "GÜVENLİ", "SİMÜLASYON") hafif eğik.
-
-## Bölüm iskeleti (tüm hikâye/etkileşim bölümleri)
-- Üstte tam genişlik `.hazard-thin h-3` bant.
-- Sol üstte dev bölüm numarası (`.display text-[7rem] md:text-[11rem] leading-none` hazard ya da paper rengi, ya da sadece outline: `text-transparent [-webkit-text-stroke:2px_#f2efe6]`).
-- Yanında `.kicker`: "AŞAMA 01 · 00:00–00:15" / "STAGE 01 · 00:00–00:15".
-- Grid: `grid md:grid-cols-12 gap-8`; bilinçli kırık hizalama (içerik 7 sütun, görsel 5 sütun, birbirine taşabilir).
-- Section padding: px-6 md:px-10 py-20 md:py-28; içerik max-w-7xl mx-auto.
+## Yüzey ve düzen
+- Panel: `.panel` (ince line kenarlık, yarı saydam lacivert). Önemli panellere `.hud` ekle (altın köşe braketleri). Köşe yuvarlama yok ya da en fazla rounded-sm.
+- Ayırıcı: `border-line` 1px; bölüm başı: kicker + ince altın çizgi (`h-px bg-gold/50 w-16`).
+- Arka plan dokusu: bazı bölümlerde `.grid-bg` (çok hafif altın ızgara).
+- Alternatif bölüm tonu: `.section-alt` (mor-bordo tonlu koyu). FİLDİŞİ/AÇIK ZEMİNLİ BÖLÜM YOK (`.paper` artık koyu).
+- Bölüm iskeleti: px-6 md:px-12, py-24 md:py-32, max-w-6xl mx-auto. Başlık bloğu: kicker satırı "AŞAMA 01 — KEŞİF · T+00:00" + küçük altın çizgi + `.display` başlık + 1-2 cümle. Sonra tek odak görsel (terminal / e-posta / diyagram). Kart sayısı az: en fazla 3 küçük not ve onlar da kenarlıksız, sadece üst ince çizgili liste olabilir.
+- Simülasyon/HUD detayları (ölçülü): köşe braketleri, küçük mono veri okumaları (ör. "LAT 38.68 · LNG 39.22", "PKT/s 412"), ince tarama çizgisi animasyonu, durum noktası `.live-dot`.
 
 ## Butonlar
-- Birincil: `.brut-btn` (sarı, siyah yazı, sert beyaz gölge). İkincil: `.brut-btn-ghost`.
-- Tehlikeli seçim butonu: `.brut-btn` + `!bg-danger !text-paper`. Güvenli: `!bg-safe !text-ink`.
+- Birincil `.btn` (altın zemin, mono büyük harf küçük punto). İkincil `.btn-ghost`. Tehlikeli seçim: `.btn-ghost` + `border-danger text-danger hover:bg-bordo hover:text-paper`; güvenli: `border-safe text-safe`.
 
-## Hareket (framer-motion)
-- Sert ve hızlı: ease [0.2, 0.8, 0.2, 1], süre 0.35–0.6 sn. Sekme/kayma, clip-path ile "perde açılması" (clipPath: 'inset(0 100% 0 0)' → 'inset(0 0% 0 0)'), ölçek değil.
-- Sayılar sayarak artar; vurgular "marker" gibi soldan sağa boyanır (background-size 0%→100%).
+## Hareket
+- Yumuşak ve kontrollü: ease [0.22, 1, 0.36, 1], 0.6–0.9 sn, y: 16→0 + opacity; sayılar sayarak; çizgiler çizilerek (pathLength). Zıplama, sarsılma, büyük ölçek yok. Clip-path değerleri birimli: 'inset(0% 100% 0% 0%)'.
 - useReducedMotion'a uy.
 
-## Dil (TR/EN) — ZORUNLU
-- `import { useLang } from '../lib/i18n'` (yol dosyaya göre) → `const { t, lang } = useLang()`.
-- Bileşen içindeki TÜM görünen metinler: `t('Türkçe', 'English')`.
-- Bileşen dışı veri dizileri: alanları `{ tr: '...', en: '...' }` yap, render'da `t(obj)`.
-- Tarih/sayı: `toLocaleString(lang === 'en' ? 'en-US' : 'tr-TR')`.
-- Marka/kurum adları kurgu ve iki dilde aynı.
+## Dil ve ses
+- `useLang` → `t('TR','EN')` ya da `t({tr,en})`; tüm görünen metinler. Ses: `sfx.*` olaylarda, ölçülü.
 
-## Ses — ZORUNLU olan yerlerde
-- `import { sfx } from '../lib/sound'` → sfx.click(), sfx.correct(), sfx.wrong(), sfx.block(), sfx.hit(), sfx.alarm(), sfx.success(), sfx.tick(), sfx.whoosh().
-- Ses kapalıyken çağrılar sessizce hiçbir şey yapmaz; koşul yazmana gerek yok.
-- Ölçülü kullan: kullanıcı etkileşimi ve önemli anlar. Döngü içinde her karede çalma.
-
-## Kalite çıtası
-Jüri "özenli ilk izlenim, amaçlı animasyon, çoklu ekran uyumu" puanlıyor. 375px mobilde taşma olmasın (overflow-x yok), dokunma hedefleri ≥44px. Kontrast yüksek.
+## Kalite
+375px mobilde taşma yok; dokunma hedefi ≥44px; kontrast yeterli (mute metin sadece ikincil bilgide).
