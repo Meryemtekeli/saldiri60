@@ -24,6 +24,25 @@ const TITLES = [
   { min: 40, tr: 'Analist', en: 'Analyst' },
   { min: 0, tr: 'Stajyer', en: 'Intern' },
 ]
+// Savunma yetenekleri: bekleme (cd) ve etki süresi (dur) ms cinsinden
+const ABILITIES = [
+  { id: 'fw', key: '1', name: { tr: 'Güvenlik Duvarı', en: 'Firewall' }, cd: 10000, dur: 3000 },
+  { id: 'ips', key: '2', name: { tr: 'IPS / IDS', en: 'IPS / IDS' }, cd: 8000, dur: 400 },
+  { id: 'ta', key: '3', name: { tr: 'Trafik Analizi', en: 'Traffic Analysis' }, cd: 12000, dur: 4000 },
+  { id: 'hp', key: '4', name: { tr: 'Bal Küpü', en: 'Honeypot' }, cd: 15000, dur: 5000 },
+  { id: 'ad', key: '5', name: { tr: 'Anomali Tespiti', en: 'Anomaly Detection' }, cd: 14000, dur: 3000 },
+]
+const ABILITY_IDS = ABILITIES.map((a) => a.id)
+
+function AbilityIcon({ id }) {
+  const common = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, 'aria-hidden': true }
+  if (id === 'fw') return (<svg {...common}><rect x="3" y="5" width="18" height="14" /><path d="M3 9.7h18M3 14.3h18M9 5v4.7M15 5v4.7M6 9.7v4.6M12 9.7v4.6M18 9.7v4.6M9 14.3V19M15 14.3V19" /></svg>)
+  if (id === 'ips') return (<svg {...common}><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></svg>)
+  if (id === 'ta') return (<svg {...common}><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5.5 5.5" /><path d="M7 11l2-2 2 3 2-2" /></svg>)
+  if (id === 'hp') return (<svg {...common}><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" /><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9" /></svg>)
+  return (<svg {...common}><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><path d="M12 12l6-6" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg>)
+}
+
 const BEST_KEY = 'saldiri60-best'
 const EASE = [0.22, 1, 0.36, 1]
 const TAU = Math.PI * 2
@@ -42,7 +61,46 @@ function newGame() {
     packets: [], particles: [], rings: [], shocks: [], floaters: [],
     score: 0, lives: MAX_LIVES, blocked: 0, total: 0, start: 0, lastSpawn: 0, nextId: 0,
     combo: 0, lastBlock: -1e9, wave: -1, banner: null, shake: 0,
+    // Yetenekler: hazır olma zamanı, etki bitişleri, tuzak, lazerler, tehdit geçmişi
+    cd: { fw: 0, ips: 0, ta: 0, hp: 0, ad: 0 },
+    cdNote: { fw: true, ips: true, ta: true, hp: true, ad: true },
+    fwUntil: 0, ipsUntil: 0, taUntil: 0, adUntil: 0, hp: null,
+    lasers: [], lastHit: -1e9, threat: 0, hist: [],
   }
+}
+
+// Bir paketi engelle: elle (kombo artar) ya da yetenekle (sabit puan)
+function blockPacket(g, idx, { combo = true, pts: fixedPts = 10, label = null, color = '#ffd966' } = {}, mobile = false, lang = 'tr') {
+  const [p] = g.packets.splice(idx, 1)
+  if (!p) return
+  const now = performance.now()
+  let pts = fixedPts
+  let mult = 1
+  if (combo) {
+    g.combo = now - g.lastBlock < COMBO_WINDOW ? g.combo + 1 : 1
+    g.lastBlock = now
+    mult = Math.min(MAX_MULT, g.combo)
+    pts = 10 * mult
+  }
+  g.score += pts
+  g.blocked += 1
+  g.total += 1
+  g.rings.push({ x: p.x, y: p.y, t: 0 })
+  const n = mobile ? 11 : 22
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU
+    const sp = 80 + Math.random() * 220
+    g.particles.push({
+      x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      life: 0.7 + Math.random() * 0.3, size: 2 + Math.random() * 2.5,
+      color: Math.random() < 0.5 ? p.color : '#ffd966',
+    })
+  }
+  g.floaters.push({ x: p.x, y: p.y - 18, t: 0, text: label || `+${pts}`, color, font: '700 16px "IBM Plex Mono", monospace' })
+  if (combo && mult >= 2) {
+    g.floaters.push({ x: p.x, y: p.y - 40, t: 0, text: `x${mult} ${lang === 'en' ? 'COMBO' : 'KOMBO'}`, color: '#ff2d55', font: '700 13px "IBM Plex Mono", monospace' })
+  }
+  return { p, mult }
 }
 
 // Kalkanın rengi can azaldıkça altından bordoya kayar
@@ -101,10 +159,10 @@ function paintBackground(w, h, dpr) {
   const b = c.getContext('2d')
   b.setTransform(dpr, 0, 0, dpr, 0, 0)
   const cx = w / 2, cy = h / 2
-  b.fillStyle = '#060b1c'
+  b.fillStyle = 'rgba(6, 11, 28, 0.78)'
   b.fillRect(0, 0, w, h)
   const glow = b.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.7)
-  glow.addColorStop(0, 'rgba(128, 0, 32, 0.6)')
+  glow.addColorStop(0, 'rgba(128, 0, 32, 0.45)')
   glow.addColorStop(0.4, 'rgba(123, 79, 214, 0.2)')
   glow.addColorStop(1, 'rgba(6, 11, 28, 0)')
   b.fillStyle = glow
@@ -151,6 +209,9 @@ export default function DefenseGame() {
   const [hud, setHud] = useState({ time: DURATION, lives: MAX_LIVES, score: 0, mult: 1, wave: 0 })
   const [result, setResult] = useState(null)
   const [best, setBest] = useState(0)
+  const initialOps = () => ({ abil: ABILITIES.map(() => ({ f: 1, active: false })), threat: 0, gbps: '0.0', hist: [], alarm: false, warn: false })
+  const [ops, setOps] = useState(initialOps)
+  const lastOpsRef = useRef(0)
 
   useEffect(() => { langRef.current = lang }, [lang])
   useEffect(() => { reduceRef.current = reduce }, [reduce])
@@ -198,6 +259,7 @@ export default function DefenseGame() {
     const canvas = canvasRef.current
     const ctx = canvas.getContext('2d')
     let prev = performance.now()
+    let sweepA = 0 // radar tarama açısı (Anomali Tespiti'nde 3x hızlanır)
 
     const spawnOne = (elapsed, wave) => {
       const { w, h } = sizeRef.current
@@ -251,30 +313,84 @@ export default function DefenseGame() {
         }
         spawn(now, elapsed, WAVES[wi])
 
+        const fwOn = now < g.fwUntil
+        const taOn = now < g.taUntil
+        const hpOn = g.hp && now < g.hp.until
+        if (g.hp && !hpOn) g.hp = null
+        const fwR = coreR * 3.2
         for (let i = g.packets.length - 1; i >= 0; i--) {
           const p = g.packets[i]
-          const dx = w / 2 - p.x
-          const dy = h / 2 - p.y
-          const dist = Math.hypot(dx, dy)
-          if (dist < coreR * 1.2) {
+          const cdx = w / 2 - p.x
+          const cdy = h / 2 - p.y
+          const distC = Math.hypot(cdx, cdy)
+          // Güvenlik Duvarı: kalkan halkasına değen paket otomatik engellenir (kombo artmaz)
+          if (fwOn && distC < fwR) {
+            blockPacket(g, i, { combo: false, pts: 10 }, mobile, langRef.current)
+            sfx.block()
+            continue
+          }
+          if (distC < coreR * 1.2) {
             g.packets.splice(i, 1)
             g.lives -= 1
             g.total += 1
             g.combo = 0
+            g.lastHit = now
             g.shocks.push({ t: 0 })
             g.shake = 1
             sfx.hit()
             continue
           }
+          // Bal Küpü açıksa paketler tuzağa yönelir
+          const tx = hpOn ? g.hp.x : w / 2
+          const ty = hpOn ? g.hp.y : h / 2
+          const dx = tx - p.x
+          const dy = ty - p.y
+          const dist = Math.hypot(dx, dy) || 1
+          if (hpOn && dist < 20) {
+            blockPacket(g, i, { combo: false, pts: 5, label: langRef.current === 'en' ? 'TRAP +5' : 'TUZAK +5', color: '#9b6bff' }, mobile, langRef.current)
+            continue
+          }
           p.trail.push({ x: p.x, y: p.y })
           if (p.trail.length > 14) p.trail.shift()
           // Hedefe yaklaştıkça hızlanır
-          const accel = 1 + 0.7 * (1 - Math.min(1, dist / maxDist))
-          p.x += (dx / dist) * p.speed * accel * dt
-          p.y += (dy / dist) * p.speed * accel * dt
+          const accel = 1 + 0.7 * (1 - Math.min(1, distC / maxDist))
+          const slow = taOn ? 0.5 : 1
+          p.x += (dx / dist) * p.speed * accel * slow * dt
+          p.y += (dy / dist) * p.speed * accel * slow * dt
           p.spin += dt * 1.5
           p.lit = Math.max(0, p.lit - dt * 1.6)
-          p.near = dist < coreR * 4.5
+          p.near = !hpOn && distC < coreR * 4.5
+        }
+
+        // Bekleme süresi dolan yetenek için kısa sinyal
+        for (const id of ABILITY_IDS) {
+          if (!g.cdNote[id] && now >= g.cd[id]) { g.cdNote[id] = true; sfx.tick() }
+        }
+
+        // Tehdit seviyesi: paket sayısı + merkeze yakınlık
+        let close = 0
+        for (const p of g.packets) close += Math.max(0, 1 - Math.hypot(p.x - w / 2, p.y - h / 2) / maxDist) ** 2
+        g.threat = Math.min(100, Math.round(g.packets.length * 4 + close * 28))
+
+        // Paneller ve yetenek butonları: saniyede en fazla 4 güncelleme
+        if (now - lastOpsRef.current > 250) {
+          lastOpsRef.current = now
+          g.hist.push(g.threat)
+          if (g.hist.length > 30) g.hist.shift()
+          const untils = { fw: g.fwUntil, ips: g.ipsUntil, ta: g.taUntil, hp: g.hp ? g.hp.until : 0, ad: g.adUntil }
+          const abil = ABILITIES.map((a) => ({
+            f: g.cd[a.id] <= now ? 1 : 1 - (g.cd[a.id] - now) / a.cd,
+            active: now < untils[a.id],
+          }))
+          const alarm = now - g.lastHit < 1000
+          setOps({
+            abil,
+            threat: g.threat,
+            gbps: (0.4 + g.packets.length * 0.11 + Math.random() * 0.06).toFixed(1),
+            hist: g.hist.slice(),
+            alarm,
+            warn: now - g.lastHit < 2000 || g.threat > 70,
+          })
         }
 
         const timeLeft = Math.max(0, DURATION - elapsed)
@@ -288,8 +404,9 @@ export default function DefenseGame() {
 
       // ── Çizim ──
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, w, h)
       if (bgRef.current) ctx.drawImage(bgRef.current, 0, 0, w, h)
-      else { ctx.fillStyle = '#060b1c'; ctx.fillRect(0, 0, w, h) }
+      else { ctx.fillStyle = 'rgba(6, 11, 28, 0.78)'; ctx.fillRect(0, 0, w, h) }
 
       // Yavaşça dönen, titreşen yıldız alanı
       const rot = still ? 0 : now * 0.00003
@@ -320,8 +437,57 @@ export default function DefenseGame() {
       ctx.moveTo(w / 2, h / 2 - ringGap * 5); ctx.lineTo(w / 2, h / 2 + ringGap * 5)
       ctx.stroke()
 
+      // Derece pusulası: her 10°'de çentik, her 30°'de etiket (0° yukarı)
+      const compR = Math.min(ringGap * 5, Math.min(w, h) / 2 - 16)
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)'
+      ctx.fillStyle = 'rgba(255, 217, 102, 0.7)'
+      ctx.font = '500 10px "IBM Plex Mono", monospace'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.lineWidth = 1
+      for (let d = 0; d < 360; d += 10) {
+        const a = (d * Math.PI) / 180 - Math.PI / 2
+        const major = d % 30 === 0
+        const r0 = compR - (major ? 9 : 5)
+        ctx.beginPath()
+        ctx.moveTo(w / 2 + Math.cos(a) * r0, h / 2 + Math.sin(a) * r0)
+        ctx.lineTo(w / 2 + Math.cos(a) * compR, h / 2 + Math.sin(a) * compR)
+        ctx.stroke()
+        if (major && !mobile) ctx.fillText(String(d), w / 2 + Math.cos(a) * (compR - 20), h / 2 + Math.sin(a) * (compR - 20))
+      }
+      ctx.textBaseline = 'alphabetic'
+      // 270° ve 90° yönlerinde ince yay braketleri
+      ctx.strokeStyle = 'rgba(255, 217, 102, 0.75)'
+      ctx.lineWidth = 2
+      for (const base of [Math.PI, 0]) {
+        ctx.beginPath()
+        ctx.arc(w / 2, h / 2, compR + 7, base - 0.32, base + 0.32)
+        ctx.stroke()
+      }
+      // Merkezin iki yanında hareketli sinyal dalga formu
+      if (!still) {
+        ctx.strokeStyle = 'rgba(255, 217, 102, 0.35)'
+        ctx.lineWidth = 1.4
+        const inner = coreR * 2.6
+        const outer = compR * 0.62
+        for (const dir of [-1, 1]) {
+          ctx.beginPath()
+          for (let k = 0; k <= 60; k++) {
+            const f = k / 60
+            const x = w / 2 + dir * (inner + f * (outer - inner))
+            const env = Math.sin(f * Math.PI) * (1 - f * 0.4)
+            const y = h / 2 + Math.sin(f * 26 + now * 0.008 * dir) * coreR * 0.55 * env
+            if (k === 0) ctx.moveTo(x, y)
+            else ctx.lineTo(x, y)
+          }
+          ctx.stroke()
+        }
+      }
+
       // Dönen radar tarama sektörü; geçtiği paketleri kısa süre "tespit" eder
-      const ang = ((now / 2600) * TAU) % TAU
+      const adOn = playing && now < g.adUntil
+      sweepA = (sweepA + dt * (TAU / 2.6) * (adOn ? 3 : 1)) % TAU
+      const ang = sweepA
       const sweepR = Math.max(w, h)
       const grad = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, ringGap * 5)
       grad.addColorStop(0, 'rgba(255, 217, 102, 0.38)')
@@ -338,12 +504,87 @@ export default function DefenseGame() {
       ctx.moveTo(w / 2, h / 2)
       ctx.lineTo(w / 2 + Math.cos(ang) * ringGap * 5, h / 2 + Math.sin(ang) * ringGap * 5)
       ctx.stroke()
-      for (const p of g.packets) {
+      const swept = []
+      for (let i = 0; i < g.packets.length; i++) {
+        const p = g.packets[i]
         let pa = Math.atan2(p.y - h / 2, p.x - w / 2)
         if (pa < 0) pa += TAU
         let diff = ang - pa
         if (diff < 0) diff += TAU
-        if (diff < 0.12) p.lit = 1
+        if (diff < (adOn ? 0.3 : 0.12)) { p.lit = 1; if (adOn) swept.push(i) }
+      }
+      // Anomali Tespiti: taramanın geçtiği paketler otomatik engellenir
+      for (let k = swept.length - 1; k >= 0; k--) {
+        blockPacket(g, swept[k], { combo: false, pts: 10 }, mobile, langRef.current)
+        sfx.block()
+      }
+
+      // Güvenlik Duvarı kalkanı: altın altıgen halka
+      if (playing && now < g.fwUntil) {
+        const fr = coreR * 3.2
+        const pulse = 0.6 + 0.4 * Math.sin(now / 90)
+        ctx.save()
+        ctx.translate(w / 2, h / 2)
+        ctx.rotate(-now * 0.0006)
+        ctx.beginPath()
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * TAU
+          if (i === 0) ctx.moveTo(Math.cos(a) * fr, Math.sin(a) * fr)
+          else ctx.lineTo(Math.cos(a) * fr, Math.sin(a) * fr)
+        }
+        ctx.closePath()
+        ctx.fillStyle = `rgba(255, 217, 102, ${0.08 * pulse})`
+        ctx.fill()
+        ctx.strokeStyle = `rgba(255, 217, 102, ${0.55 + 0.45 * pulse})`
+        ctx.lineWidth = 3
+        ctx.shadowColor = '#ffd966'
+        ctx.shadowBlur = 22
+        ctx.stroke()
+        ctx.shadowBlur = 0
+        ctx.restore()
+      }
+
+      // Bal Küpü tuzağı: mor, nabız atan küp
+      if (g.hp && now < g.hp.until) {
+        const pr = 16 + Math.sin(now / 120) * 3
+        ctx.strokeStyle = 'rgba(155, 107, 255, 0.9)'
+        ctx.fillStyle = 'rgba(155, 107, 255, 0.18)'
+        ctx.lineWidth = 2
+        ctx.shadowColor = '#9b6bff'
+        ctx.shadowBlur = 24
+        ctx.beginPath()
+        ctx.arc(g.hp.x, g.hp.y, pr + 10, 0, TAU)
+        ctx.fill()
+        ctx.stroke()
+        ctx.beginPath()
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * TAU + Math.PI / 6
+          if (i === 0) ctx.moveTo(g.hp.x + Math.cos(a) * pr, g.hp.y + Math.sin(a) * pr)
+          else ctx.lineTo(g.hp.x + Math.cos(a) * pr, g.hp.y + Math.sin(a) * pr)
+        }
+        ctx.closePath()
+        ctx.stroke()
+        ctx.shadowBlur = 0
+        ctx.fillStyle = '#c9b2ff'
+        ctx.font = '600 10px "IBM Plex Mono", monospace'
+        ctx.textAlign = 'center'
+        ctx.fillText(langRef.current === 'en' ? 'HONEYPOT' : 'BAL KÜPÜ', g.hp.x, g.hp.y + pr + 24)
+      }
+
+      // IPS / IDS lazerleri: merkezden hedefe kısa çizgi
+      for (let i = g.lasers.length - 1; i >= 0; i--) {
+        const l = g.lasers[i]
+        l.t += dt * 3
+        if (l.t >= 1) { g.lasers.splice(i, 1); continue }
+        ctx.strokeStyle = `rgba(255, 217, 102, ${1 - l.t})`
+        ctx.lineWidth = 3 * (1 - l.t) + 1
+        ctx.shadowColor = '#ffd966'
+        ctx.shadowBlur = 16
+        ctx.beginPath()
+        ctx.moveTo(w / 2, h / 2)
+        ctx.lineTo(l.x, l.y)
+        ctx.stroke()
+        ctx.shadowBlur = 0
       }
 
       // İsabet şok dalgaları (bordo)
@@ -446,10 +687,13 @@ export default function DefenseGame() {
         drawIcon(ctx, p.kind, 0, 0, size)
         ctx.restore()
         ctx.shadowBlur = 0
-        ctx.globalAlpha = 0.9
+        const taLbl = playing && now < g.taUntil
+        ctx.globalAlpha = taLbl ? 1 : 0.9
         ctx.fillStyle = p.color
-        ctx.font = '600 10px "IBM Plex Mono", monospace'
-        ctx.fillText(p.label[lg] ?? p.label.tr, p.x, p.y - 20)
+        ctx.font = taLbl ? '700 13px "IBM Plex Mono", monospace' : '600 10px "IBM Plex Mono", monospace'
+        if (taLbl) { ctx.shadowColor = p.color; ctx.shadowBlur = 12 }
+        ctx.fillText(p.label[lg] ?? p.label.tr, p.x, p.y - (taLbl ? 24 : 20))
+        ctx.shadowBlur = 0
         ctx.globalAlpha = 1
       }
 
@@ -542,36 +786,63 @@ export default function DefenseGame() {
         if (d < bestDist) { bestDist = d; bestIdx = i }
       })
       if (bestIdx === -1) return
-      const [p] = g.packets.splice(bestIdx, 1)
-      const now = performance.now()
-      g.combo = now - g.lastBlock < COMBO_WINDOW ? g.combo + 1 : 1
-      g.lastBlock = now
-      const mult = Math.min(MAX_MULT, g.combo)
-      const pts = 10 * mult
-      g.score += pts
-      g.blocked += 1
-      g.total += 1
-      g.rings.push({ x: p.x, y: p.y, t: 0 })
-      const n = mobile ? 11 : 22
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * TAU
-        const sp = 80 + Math.random() * 220
-        g.particles.push({
-          x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-          life: 0.7 + Math.random() * 0.3, size: 2 + Math.random() * 2.5,
-          color: Math.random() < 0.5 ? p.color : '#ffd966',
-        })
-      }
-      g.floaters.push({ x: p.x, y: p.y - 18, t: 0, text: `+${pts}`, color: '#ffd966', font: '700 16px "IBM Plex Mono", monospace' })
-      if (mult >= 2) {
-        g.floaters.push({ x: p.x, y: p.y - 40, t: 0, text: `x${mult} ${langRef.current === 'en' ? 'COMBO' : 'KOMBO'}`, color: '#ff2d55', font: '700 13px "IBM Plex Mono", monospace' })
-      }
+      const res = blockPacket(g, bestIdx, { combo: true }, mobile, langRef.current)
       sfx.block()
-      if (mult >= 3) sfx.tick()
+      if (res && res.mult >= 3) sfx.tick()
     }
     canvas.addEventListener('pointerdown', onDown)
     return () => canvas.removeEventListener('pointerdown', onDown)
   }, [])
+
+  // Yetenek kullan: bekleme bitmişse etkiyi başlat (tüm durum oyun ref'inde, zamanlayıcı yok)
+  const triggerAbility = useCallback((id) => {
+    if (phaseRef.current !== 'playing') return
+    const g = gameRef.current
+    const a = ABILITIES.find((x) => x.id === id)
+    const now = performance.now()
+    if (!a || now < g.cd[id]) return
+    const { w, h, mobile } = sizeRef.current
+    g.cd[id] = now + a.cd
+    g.cdNote[id] = false
+    if (id === 'fw') { g.fwUntil = now + a.dur; sfx.whoosh() }
+    else if (id === 'ips') {
+      g.ipsUntil = now + a.dur
+      const order = g.packets
+        .map((p, i) => ({ i, d: Math.hypot(p.x - w / 2, p.y - h / 2), x: p.x, y: p.y }))
+        .sort((m, n) => m.d - n.d)
+        .slice(0, 3)
+        .sort((m, n) => n.i - m.i) // büyük indeksten başla ki silme kaydırmasın
+      for (const o of order) {
+        g.lasers.push({ x: o.x, y: o.y, t: 0 })
+        blockPacket(g, o.i, { combo: false, pts: 10 }, mobile, langRef.current)
+      }
+      sfx.block()
+    } else if (id === 'ta') { g.taUntil = now + a.dur; sfx.whoosh() }
+    else if (id === 'hp') {
+      const mx = w * 0.16, my = h * 0.2
+      const corners = [[mx, my], [w - mx, my], [mx, h - my], [w - mx, h - my]]
+      const [x, y] = corners[Math.floor(Math.random() * corners.length)]
+      g.hp = { x, y, until: now + a.dur }
+      sfx.whoosh()
+    } else if (id === 'ad') { g.adUntil = now + a.dur; sfx.whoosh() }
+    lastOpsRef.current = 0 // butonlar hemen güncellensin
+  }, [])
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (phaseRef.current !== 'playing') return
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      const tg = e.target
+      const tag = tg && tg.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (tg && tg.isContentEditable)) return
+      const a = ABILITIES.find((x) => x.key === e.key)
+      if (!a) return
+      e.preventDefault()
+      triggerAbility(a.id)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [triggerAbility])
 
   const start = () => {
     gameRef.current = newGame()
@@ -580,6 +851,8 @@ export default function DefenseGame() {
     phaseRef.current = 'playing'
     sfx.whoosh()
     setHud({ time: DURATION, lives: MAX_LIVES, score: 0, mult: 1, wave: 0 })
+    lastOpsRef.current = 0
+    setOps(initialOps())
     setResult(null)
     setPhase('playing')
   }
@@ -608,9 +881,9 @@ export default function DefenseGame() {
           </p>
         </div>
 
-        <div className="relative mt-14 border border-line bg-ink">
+        <div className="relative mt-14 border border-gold/40 shadow-[0_30px_80px_-30px_rgba(0,0,0,.9)]">
           {/* HUD */}
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-line px-4 py-3 font-mono text-[11px] tracking-[0.18em] text-mute md:px-6 md:text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-line bg-[rgba(8,12,40,.88)] px-4 py-3 font-mono text-[11px] tracking-[0.18em] text-mute md:px-6 md:text-xs">
             <span className="flex items-center gap-2">
               <span className={phase === 'playing' ? 'live-dot' : 'h-[7px] w-[7px] rounded-full bg-line'} aria-hidden="true" />
               T-<span className="tabular-nums text-paper">{mm}:{ss}</span>
@@ -645,6 +918,67 @@ export default function DefenseGame() {
 
           <div ref={wrapRef} className="relative overflow-hidden">
             <canvas ref={canvasRef} className="block touch-none select-none" aria-label={t('Savunma oyunu alanı', 'Defense game area')} />
+
+            {/* Sol üst: siber savunma paneli */}
+            <div className="pointer-events-none absolute left-3 top-3 z-10 hidden w-60 border border-gold/40 bg-[rgba(8,12,40,.78)] p-3 font-mono text-[10px] tracking-[0.12em] text-paper md:block">
+              <p className="font-semibold tracking-[0.18em] text-gold-2">{t('SİBER SAVUNMA PANELİ', 'CYBER DEFENSE PANEL')}</p>
+              <div className="mt-2 flex justify-between">
+                <span>{t('TEHDİT SEVİYESİ', 'THREAT LEVEL')}</span>
+                <span className={`tabular-nums ${ops.threat > 70 ? 'text-danger' : ops.threat > 40 ? 'text-gold-2' : 'text-safe'}`}>%{ops.threat}</span>
+              </div>
+              <div className="mt-1 h-1.5 bg-line/60">
+                <div className="h-full transition-[width] duration-200" style={{ width: `${ops.threat}%`, background: ops.threat > 70 ? '#e0204f' : ops.threat > 40 ? '#ffd966' : '#2ed39a' }} />
+              </div>
+              <div className="mt-2 flex justify-between">
+                <span>{t('VERİ AKIŞI', 'DATA FLOW')}</span>
+                <span className="tabular-nums">{ops.gbps} Gbps</span>
+              </div>
+              <svg viewBox="0 0 100 28" className="mt-1 h-7 w-full" preserveAspectRatio="none" aria-hidden="true">
+                <rect x="0" y="0" width="100" height="28" fill="rgba(255,217,102,.04)" />
+                {ops.hist.length > 1 && (
+                  <>
+                    <polygon
+                      fill="rgba(255,217,102,.18)"
+                      points={`0,28 ${ops.hist.map((v, i) => `${(i / 29) * 100},${28 - (v / 100) * 26}`).join(' ')} ${((ops.hist.length - 1) / 29) * 100},28`}
+                    />
+                    <polyline
+                      fill="none"
+                      stroke="#ffd966"
+                      strokeWidth="1.2"
+                      points={ops.hist.map((v, i) => `${(i / 29) * 100},${28 - (v / 100) * 26}`).join(' ')}
+                    />
+                  </>
+                )}
+              </svg>
+              <div className="mt-2 flex justify-between">
+                <span>{t('SİSTEM DURUMU', 'SYSTEM STATUS')}</span>
+                <span className={ops.alarm ? 'font-semibold text-danger' : phase === 'playing' ? 'text-safe' : 'text-mute'}>
+                  {ops.alarm ? t('ALARM', 'ALARM') : phase === 'playing' ? t('AKTİF', 'ACTIVE') : t('BEKLEMEDE', 'STANDBY')}
+                </span>
+              </div>
+            </div>
+
+            {/* Sağ üst: radar kimliği */}
+            <div className="pointer-events-none absolute right-3 top-3 z-10 hidden text-right font-mono text-[10px] leading-relaxed tracking-[0.15em] md:block">
+              <p className="text-gold-2">{t('SİBER LAB // TAKTİK RADAR v2.4', 'CYBER LAB // TACTICAL RADAR v2.4')}</p>
+              <p className="text-paper/80">{t('ELAZIĞ 38.68K 39.22D', 'ELAZIG 38.68N 39.22E')}</p>
+            </div>
+
+            {/* Sol alt: anomali uyarısı */}
+            <AnimatePresence>
+              {phase === 'playing' && ops.warn && (
+                <motion.div
+                  key="warn"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.25 }}
+                  className="pointer-events-none absolute bottom-3 left-3 z-10 border border-danger/70 bg-[rgba(60,0,20,.82)] px-3 py-2 font-mono text-[10px] tracking-[0.15em] text-[#ff6b88] shadow-[0_0_24px_-6px_rgba(224,32,79,.8)]"
+                >
+                  <span className="font-semibold">⚠ {t('UYARI', 'WARNING')}:</span> {t('ANOMALİ TESPİT EDİLDİ', 'ANOMALY DETECTED')}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <AnimatePresence>
               {phase !== 'playing' && (
@@ -721,6 +1055,44 @@ export default function DefenseGame() {
                 </motion.div>
               )}
             </AnimatePresence>
+          </div>
+
+          {/* Alt bar: savunma yetenekleri (1–5) */}
+          <div className="flex gap-2 overflow-x-auto border-t border-line bg-[rgba(8,12,40,.88)] p-2 md:p-3" role="toolbar" aria-label={t('Savunma yetenekleri', 'Defense abilities')}>
+            {ABILITIES.map((a, i) => {
+              const st = ops.abil[i] || { f: 1, active: false }
+              const ready = phase === 'playing' && st.f >= 1
+              const segs = Math.floor(st.f * 4 + 1e-6)
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  disabled={phase !== 'playing' || st.f < 1}
+                  onClick={() => triggerAbility(a.id)}
+                  className={`group relative flex min-h-[56px] min-w-[118px] flex-1 items-center gap-2.5 border px-3 py-2 text-left font-mono transition disabled:cursor-not-allowed ${
+                    st.active
+                      ? 'border-gold-2 bg-[rgba(212,175,55,.18)] shadow-[0_0_22px_-4px_rgba(255,217,102,.8)]'
+                      : ready
+                        ? 'border-gold/60 bg-[rgba(20,26,82,.7)] hover:border-gold-2 hover:bg-[rgba(212,175,55,.12)]'
+                        : 'border-line bg-[rgba(14,18,56,.6)] opacity-70'
+                  }`}
+                  aria-label={`${t(a.name)} (${a.key})`}
+                >
+                  <span className={ready || st.active ? 'text-gold-2' : 'text-mute'}><AbilityIcon id={a.id} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[10px] font-semibold tracking-[0.12em] text-paper md:text-[11px]">{t(a.name).toLocaleUpperCase(locale)}</span>
+                      <span className="border border-line px-1 text-[9px] text-mute">{a.key}</span>
+                    </span>
+                    <span className="mt-1.5 flex gap-1" aria-hidden="true">
+                      {[0, 1, 2, 3].map((k) => (
+                        <span key={k} className={`h-1 flex-1 ${k < segs ? (ready || st.active ? 'bg-gold-2' : 'bg-gold/60') : 'bg-line'}`} />
+                      ))}
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
           </div>
         </div>
       </div>
