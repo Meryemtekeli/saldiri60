@@ -40,9 +40,80 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
   const [rings, setRings] = useState([])
 
   const material = useMemo(
-    () => new THREE.MeshPhongMaterial({ color: '#0b1430', emissive: '#050a1a', shininess: 6 }),
+    () => new THREE.MeshPhongMaterial({ color: '#1b0a17', emissive: '#4a0f24', emissiveIntensity: 0.45, shininess: 24, specular: new THREE.Color('#c9a55c') }),
     []
   )
+
+  // Sahneye bir kez eklenen sinematik öğeler (yıldızlar, yörünge halkaları, bordo kenar ışığı)
+  const firstFlight = useRef(true)
+  useEffect(() => {
+    const g = globeRef.current
+    if (!g) return
+    const scene = g.scene()
+    const group = new THREE.Group()
+
+    // Yıldız alanı: altın ve bordo tonlu noktalar
+    const N = isMobile ? 1200 : 3000
+    const pos = new Float32Array(N * 3)
+    const col = new Float32Array(N * 3)
+    const gold = new THREE.Color('#e8cf8f'), bordo = new THREE.Color('#d4485f'), white = new THREE.Color('#ece6d8')
+    for (let i = 0; i < N; i++) {
+      const r = 500 + Math.random() * 600
+      const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1)
+      pos[i * 3] = r * Math.sin(ph) * Math.cos(th)
+      pos[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th)
+      pos[i * 3 + 2] = r * Math.cos(ph)
+      const c = Math.random() < 0.15 ? bordo : Math.random() < 0.5 ? gold : white
+      col.set([c.r, c.g, c.b], i * 3)
+    }
+    const starGeo = new THREE.BufferGeometry()
+    starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    starGeo.setAttribute('color', new THREE.BufferAttribute(col, 3))
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 1.6, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false }))
+    group.add(stars)
+
+    // Yörünge halkaları: ince altın + bordo, eğik
+    const ringMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false })
+    const ring1 = new THREE.Mesh(new THREE.RingGeometry(128, 128.8, 160), ringMat('#c9a55c', 0.55))
+    const ring2 = new THREE.Mesh(new THREE.RingGeometry(146, 146.5, 160), ringMat('#d4485f', 0.35))
+    ring1.rotation.set(Math.PI / 2.3, 0.3, 0)
+    ring2.rotation.set(Math.PI / 1.8, -0.4, 0)
+    group.add(ring1, ring2)
+
+    // Bordo kenar ışığı: kürenin bir yanı şarap rengi parlar
+    const rim = new THREE.PointLight('#d4485f', 2.2, 0, 0)
+    rim.position.set(-260, 120, -180)
+    const fill = new THREE.PointLight('#c9a55c', 0.8, 0, 0)
+    fill.position.set(240, -60, 260)
+    group.add(rim, fill)
+    scene.add(group)
+
+    let raf
+    const spin = () => {
+      ring1.rotation.z += 0.0016
+      ring2.rotation.z -= 0.0011
+      stars.rotation.y += 0.00015
+      raf = requestAnimationFrame(spin)
+    }
+    spin()
+
+    // Uzaydan yakınlaşan açılış (sadece ilk kez)
+    if (firstFlight.current) {
+      firstFlight.current = false
+      g.pointOfView({ lat: TARGET.lat + 25, lng: TARGET.lng - 120, altitude: 7 }, 0)
+      setTimeout(() => {
+        const pov = CAMERA.hero
+        g.pointOfView({ ...pov, altitude: pov.altitude + (isMobile ? 0.8 : 0) }, 3800)
+      }, 300)
+    }
+
+    return () => {
+      cancelAnimationFrame(raf)
+      scene.remove(group)
+      starGeo.dispose()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     fetch('/countries.geojson').then((r) => r.json()).then((geo) => setCountries(geo.features))
@@ -63,7 +134,7 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
     }
     g.resumeAnimation()
     const pov = CAMERA[phase] ?? CAMERA.hero
-    g.pointOfView({ ...pov, altitude: pov.altitude + (isMobile ? 0.8 : 0) }, phase === 'hero' ? 0 : 1600)
+    g.pointOfView({ ...pov, altitude: pov.altitude + (isMobile ? 0.8 : 0) }, phase === 'hero' ? 2200 : 1600)
   }, [phase, isMobile])
 
   useEffect(() => {
@@ -98,21 +169,21 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
   return (
     <Globe
       ref={globeRef}
-      width={isMobile ? w : w * 0.7}
+      width={isMobile ? w : w * 0.8}
       height={h}
       backgroundColor="rgba(0,0,0,0)"
       globeMaterial={material}
       showAtmosphere
-      atmosphereColor={phase === 'savunma' ? SAFE : PLUM}
-      atmosphereAltitude={0.18}
+      atmosphereColor={phase === 'savunma' ? SAFE : '#c2304f'}
+      atmosphereAltitude={0.32}
       hexPolygonsData={countries}
       hexPolygonResolution={3}
       hexPolygonMargin={0.62}
       hexPolygonUseDots
-      hexPolygonColor={() => 'rgba(201,165,92,0.45)'}
+      hexPolygonColor={() => 'rgba(232,207,143,0.85)'}
       arcsData={arcs}
       arcColor={(d) => ['rgba(236,230,216,0.12)', d.color]}
-      arcStroke={0.9}
+      arcStroke={1.4}
       arcAltitudeAutoScale={0.45}
       arcDashLength={0.6}
       arcDashGap={2}

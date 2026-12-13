@@ -106,3 +106,43 @@ body {
   .marquee, .live-dot { animation: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ───── Sinematik katmanlar (v2.1: daha çarpıcı, bordo) ───── */
+body {
+  background-image:
+    radial-gradient(1100px 700px at 85% 10%, rgba(194,48,79,.28), transparent 60%),
+    radial-gradient(900px 600px at 10% 90%, rgba(109,79,179,.20), transparent 60%),
+    radial-gradient(700px 500px at 50% 50%, rgba(140,29,51,.12), transparent 70%);
+}
+.section-alt, .paper { background: linear-gradient(180deg, rgba(42,10,28,.92) 0%, rgba(26,8,22,.96) 100%) !important; }
+
+/* Bordo ışık hüzmesi: yavaşça dönen sahne ışığı */
+@keyframes beam-sweep { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
+.beam::before {
+  content: ""; position: absolute; left: 55%; top: 40%; width: 160vmax; height: 160vmax; translate: -50% -50%;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(212,72,95,.16) 18deg, transparent 40deg, transparent 180deg, rgba(201,165,92,.10) 200deg, transparent 225deg);
+  animation: beam-sweep 38s linear infinite; mix-blend-mode: screen;
+}
+.vignette { background: radial-gradient(ellipse at 60% 45%, transparent 45%, rgba(3,4,12,.75) 100%); }
+
+/* Film greni: tüm sayfanın üstünde hafif titreşen doku */
+@keyframes grain { 0%,100% { transform: translate(0,0) } 20% { transform: translate(-3%,2%) } 40% { transform: translate(2%,-3%) } 60% { transform: translate(-2%,-1%) } 80% { transform: translate(3%,3%) } }
+.film-grain {
+  position: fixed; inset: -10%; z-index: 60; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain .9s steps(4) infinite;
+}
+
+/* Başlıklara bordo-altın parıltı */
+.display { text-shadow: 0 0 40px rgba(194,48,79,.35); }
+.display em { text-shadow: 0 0 36px rgba(232,207,143,.35); }
+
+/* Paneller: bordo iç ışık ve hover'da 3B eğim */
+.panel { background: linear-gradient(160deg, rgba(60,14,34,.55), rgba(13,22,48,.82) 55%); box-shadow: 0 30px 80px -30px rgba(0,0,0,.9), inset 0 1px 0 rgba(232,207,143,.08), 0 0 0 1px rgba(194,48,79,.12); transition: transform .5s cubic-bezier(.22,1,.36,1), box-shadow .5s; transform: perspective(1200px) rotateX(0) rotateY(0); }
+@media (hover: hover) { .panel:hover { transform: perspective(1200px) rotateX(2deg) rotateY(-3deg) translateY(-4px); box-shadow: 0 40px 90px -30px rgba(194,48,79,.45), inset 0 1px 0 rgba(232,207,143,.12), 0 0 0 1px rgba(201,165,92,.25); } }
+.btn, .brut-btn { box-shadow: 0 10px 40px -10px rgba(194,48,79,.6); }
+
+@media (prefers-reduced-motion: reduce) {
+  .beam::before, .film-grain { animation: none; }
+  .panel:hover { transform: none; }
+}

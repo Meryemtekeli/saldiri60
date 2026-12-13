@@ -96,12 +96,13 @@ export default function App() {
     <main className="relative">
       {!booted && <BootIntro onDone={onBootDone} />}
       {/* Sabit üst bar: logo, dil, ses ve hikâye boyunca 60 sn saati */}
+      <div className="film-grain" aria-hidden="true" />
       <StoryTimer targetRef={storyRef} phase={phase} />
 
       {/* Sabit arka plan: dünya tüm hikâye boyunca ekranda kalır, kamera aşamaya göre hareket eder */}
       <div className="fixed inset-0 z-0">
         <motion.div
-          className="absolute inset-0 md:left-[30%]"
+          className="absolute inset-0 md:left-[20%]"
           animate={{ opacity: phase === 'after' ? 0 : 1 }}
           transition={{ duration: 0.8 }}
         >
@@ -109,10 +110,13 @@ export default function App() {
             <AttackGlobe onAttack={handleAttack} phase={phase} />
           </Suspense>
         </motion.div>
+        {/* Sinematik katmanlar: bordo ışık hüzmesi, vinyet, film greni */}
+        <div className="beam pointer-events-none absolute inset-0" />
+        <div className="vignette pointer-events-none absolute inset-0" />
         {/* Hikâye sırasında metin okunabilsin diye dünyayı karart */}
         <motion.div
           className="pointer-events-none absolute inset-0 bg-ink"
-          animate={{ opacity: phase === 'hero' ? 0 : phase === 'after' ? 0.92 : 0.72 }}
+          animate={{ opacity: phase === 'hero' ? 0 : phase === 'after' ? 0.92 : 0.6 }}
           transition={{ duration: 0.8 }}
         />
       </div>
@@ -120,7 +124,7 @@ export default function App() {
       {/* HERO: sakin, görkemli giriş — dünya sağda, başlık solda */}
       <section id="giris" className="relative z-10 flex min-h-svh flex-col pt-14">
         {/* Okunabilirlik için sol ve alt karartma */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink via-ink/60 to-transparent md:via-ink/30" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/90 via-ink/40 to-transparent md:via-ink/10" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink to-transparent" />
 
         <div className="pointer-events-none relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-6 py-16 md:px-12">
