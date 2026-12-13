@@ -6,6 +6,7 @@ const AttackGlobe = lazy(() => import('./components/AttackGlobe'))
 import StoryTimer from './components/StoryTimer'
 import Stage01Recon from './components/stages/Stage01Recon'
 import Stage02Phishing from './components/stages/Stage02Phishing'
+import PhishingLab from './components/stages/PhishingLab'
 import Stage03Breach from './components/stages/Stage03Breach'
 import Stage04Defense from './components/stages/Stage04Defense'
 import DefenseGame from './components/DefenseGame'
@@ -47,7 +48,7 @@ export default function App() {
 
   // Ekranın ortasındaki bölüm hangisiyse dünya o aşamaya geçer
   useEffect(() => {
-    const map = { giris: 'hero', kesif: 'kesif', oltalama: 'oltalama', sizma: 'sizma', savunma: 'savunma', oyun: 'after', test: 'after' }
+    const map = { giris: 'hero', kesif: 'kesif', oltalama: 'oltalama', lab: 'oltalama', sizma: 'sizma', savunma: 'savunma', oyun: 'after', test: 'after' }
     const els = Object.keys(map).map((id) => document.getElementById(id)).filter(Boolean)
     const io = new IntersectionObserver(
       (entries) => entries.forEach((e) => e.isIntersecting && setPhase(map[e.target.id])),
@@ -135,6 +136,7 @@ export default function App() {
       <div ref={storyRef} className="relative z-10">
         <Stage01Recon />
         <Stage02Phishing />
+        <PhishingLab />
         <Stage03Breach />
         <Stage04Defense />
       </div>
