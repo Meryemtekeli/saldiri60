@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
+import { useLang } from './lib/i18n'
 
 // 3D dünya ağır bir bileşen: ilk boyamayı geciktirmemek için ayrı paket olarak yüklenir
 const AttackGlobe = lazy(() => import('./components/AttackGlobe'))
@@ -13,32 +14,57 @@ import DefenseGame from './components/DefenseGame'
 import BootIntro from './components/BootIntro'
 import RiskTest from './components/RiskTest'
 
-function LiveFeed({ items }) {
+// Saldırı türü ve şehir adlarının İngilizce karşılıkları (kayan bant için)
+const TYPE_EN = { Oltalama: 'Phishing', DDoS: 'DDoS', 'Port Tarama': 'Port Scan', 'Zararlı Yazılım': 'Malware' }
+const CITY_EN = { İstanbul: 'Istanbul', Londra: 'London', Moskova: 'Moscow', Singapur: 'Singapore', Pekin: 'Beijing', Sidney: 'Sydney', Kahire: 'Cairo', Seul: 'Seoul' }
+const EASE = [0.2, 0.8, 0.2, 1]
+
+// Hero altındaki kayan haber bandı: canlı akıştaki son saldırılar
+function Ticker({ items }) {
+  const { t, lang } = useLang()
+  const up = (x) => x.toLocaleUpperCase(lang === 'en' ? 'en-US' : 'tr-TR')
+  const city = (c) => (lang === 'en' ? CITY_EN[c] ?? c : c)
+  const list = items.length ? [...items, ...items] : []
+  const row = (k) => (
+    <div key={k} className="flex shrink-0 items-center" aria-hidden={k === 'b'}>
+      {list.length === 0 ? (
+        <span className="px-6">{t('● CANLI TEHDİT AKIŞI BAŞLIYOR ///', '● LIVE THREAT FEED STARTING ///')}</span>
+      ) : (
+        list.map((a, i) => (
+          <span key={`${k}-${a.id}-${i}`} className="whitespace-nowrap px-6">
+            <span className={a.blocked ? 'text-safe' : 'text-danger'}>●</span>{' '}
+            {up(lang === 'en' ? TYPE_EN[a.type] ?? a.type : a.type)}&nbsp;&nbsp;{up(city(a.from))} → {up(city(a.to))}&nbsp;&nbsp;///
+          </span>
+        ))
+      )}
+    </div>
+  )
   return (
-    <div className="pointer-events-none absolute bottom-10 right-8 z-20 hidden w-72 flex-col gap-2 md:flex">
-      <p className="font-mono text-[11px] tracking-[0.2em] text-slate-500">CANLI AKIŞ</p>
-      <AnimatePresence initial={false}>
-        {items.map((a) => (
-          <motion.div
-            key={a.id}
-            layout
-            initial={{ opacity: 0, x: 40 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.35 }}
-            className="rounded-lg border border-white/10 bg-panel/70 backdrop-blur px-3 py-2 font-mono text-xs"
-          >
-            <span style={{ color: a.color }}>● {a.type}</span>
-            <span className="text-slate-400"> {a.from} → </span>
-            <span className={a.to === 'Elazığ' ? 'text-safe font-semibold' : 'text-slate-200'}>{a.to}</span>
-          </motion.div>
-        ))}
-      </AnimatePresence>
+    <div className="relative z-10 overflow-hidden border-y-2 border-ink bg-hazard py-3 font-mono text-sm font-extrabold text-ink">
+      <div className="marquee">
+        {row('a')}
+        {row('b')}
+      </div>
     </div>
   )
 }
 
+// Başlık satırı: perde açılır gibi soldan sağa belirir
+function CurtainLine({ show, delay, className, children }) {
+  return (
+    <motion.span
+      className={`block ${className}`}
+      initial={{ clipPath: 'inset(0 100% 0 0)' }}
+      animate={show ? { clipPath: 'inset(0 0% 0 0)' } : { clipPath: 'inset(0 100% 0 0)' }}
+      transition={{ duration: 0.7, delay, ease: EASE }}
+    >
+      {children}
+    </motion.span>
+  )
+}
+
 export default function App() {
+  const { t, lang } = useLang()
   const [count, setCount] = useState(0)
   const [feed, setFeed] = useState([])
   const storyRef = useRef(null)
@@ -60,76 +86,87 @@ export default function App() {
 
   const handleAttack = useCallback((a) => {
     setCount((c) => c + 1)
-    setFeed((f) => [a, ...f].slice(0, 6))
+    setFeed((f) => [a, ...f].slice(0, 10))
   }, [])
 
   return (
     <main className="relative">
       {!booted && <BootIntro onDone={onBootDone} />}
+      {/* Sabit üst bar: logo, dil, ses ve hikâye boyunca 60 sn saati */}
       <StoryTimer targetRef={storyRef} />
-      {/* HERO */}
+
       {/* Sabit arka plan: dünya tüm hikâye boyunca ekranda kalır, kamera aşamaya göre hareket eder */}
-      <div className="fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_center,#1a1040_0%,#05060f_65%)]">
+      <div className="fixed inset-0 z-0 bg-ink">
         <motion.div
           className="absolute inset-0 md:left-[30%]"
           animate={{ opacity: phase === 'after' ? 0 : 1 }}
           transition={{ duration: 0.8 }}
         >
-          <Suspense fallback={<div className="grid h-full place-items-center font-mono text-sm text-slate-500">Dünya yükleniyor…</div>}>
+          <Suspense fallback={<div className="kicker grid h-full place-items-center text-paper/50">{t('DÜNYA YÜKLENİYOR…', 'LOADING GLOBE…')}</div>}>
             <AttackGlobe onAttack={handleAttack} phase={phase} />
           </Suspense>
         </motion.div>
         {/* Hikâye sırasında metin okunabilsin diye dünyayı karart */}
         <motion.div
           className="pointer-events-none absolute inset-0 bg-ink"
-          animate={{ opacity: phase === 'hero' ? 0 : phase === 'after' ? 0.9 : 0.55 }}
+          animate={{ opacity: phase === 'hero' ? 0 : phase === 'after' ? 0.9 : 0.7 }}
           transition={{ duration: 0.8 }}
         />
       </div>
 
-      <section id="giris" className="relative z-10 h-svh overflow-hidden">
+      {/* HERO: uyarı afişi */}
+      <section id="giris" className="relative z-10 flex min-h-svh flex-col pt-16">
+        <div className="hazard h-6 w-full" aria-hidden />
 
-        {/* Okunabilirlik için alt ve sol karartma */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink via-transparent to-ink/40" />
-        <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-1/2 bg-gradient-to-r from-ink/80 to-transparent md:block" />
+        {/* Okunabilirlik için sol ve alt karartma */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink via-ink/40 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink to-transparent" />
 
-        <div className="pointer-events-none relative z-10 mx-auto flex h-full max-w-7xl items-end justify-between gap-8 px-6 pb-16 md:items-center md:pb-0">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={booted ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
-            transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-xl"
-          >
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-danger/40 bg-danger/10 px-3 py-1 font-mono text-[11px] tracking-[0.2em] text-danger">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-danger" /> CANLI SİMÜLASYON
-            </p>
-            <h1 className="font-display text-5xl font-bold leading-[0.95] text-white md:text-7xl">
-              Bir Saldırının<br />
-              <span className="bg-gradient-to-r from-violet to-danger bg-clip-text text-transparent">60 Saniyesi</span>
+        <div className="pointer-events-none relative mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between gap-8 px-6 py-8 md:px-10 md:py-12">
+          <div>
+            <motion.p
+              className="mb-5"
+              initial={{ opacity: 0 }}
+              animate={booted ? { opacity: 1 } : { opacity: 0 }}
+              transition={{ duration: 0.3, delay: 0.9 }}
+            >
+              <span className="stamp text-sm text-danger md:text-base">● {t('CANLI SİMÜLASYON', 'LIVE SIMULATION')}</span>
+            </motion.p>
+            <h1 className="display">
+              <CurtainLine show={booted} delay={0.05} className="text-[clamp(2.6rem,8vw,7.5rem)] text-paper">
+                {t('BİR SALDIRININ', '60 SECONDS')}
+              </CurtainLine>
+              <CurtainLine show={booted} delay={0.25} className="text-[clamp(3.5rem,13vw,13rem)] text-hazard">
+                {t('60 SANİYESİ', 'OF AN ATTACK')}
+              </CurtainLine>
             </h1>
-            <p className="mt-5 max-w-md text-base text-slate-300 md:text-lg">
-              Şu an dünyada bir yerden bir yere saldırı paketi uçuyor. Birini seçtik ve hedefi Elazığ.
-              Aşağı kaydır, saniye saniye izle.
-            </p>
-            <div className="mt-8 flex items-baseline gap-3">
-              <span className="font-mono text-4xl font-semibold tabular-nums text-white">{count.toLocaleString('tr-TR')}</span>
-              <span className="text-sm text-slate-400">saldırı, sen bu sayfayı açtığından beri</span>
-            </div>
-          </motion.div>
-
           </div>
 
-        <LiveFeed items={feed} />
+          <motion.div
+            className="brut-card pointer-events-auto w-full max-w-md p-6"
+            initial={{ opacity: 0, y: 24 }}
+            animate={booted ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+            transition={{ duration: 0.5, delay: 0.6, ease: EASE }}
+          >
+            <p className="text-lg leading-snug text-paper/80">
+              {t(
+                'Şu an dünyada bir yerden bir yere saldırı paketi uçuyor. Birini seçtik: hedefi Elazığ. Saniye saniye izle.',
+                'Right now, attack packets are flying across the globe. We picked one: its target is Elazığ. Watch it second by second.'
+              )}
+            </p>
+            <div className="mt-5 flex items-end gap-3 border-t-2 border-paper/20 pt-4">
+              <span className="font-mono text-5xl font-extrabold leading-none tabular-nums text-hazard">
+                {count.toLocaleString(lang === 'en' ? 'en-US' : 'tr-TR')}
+              </span>
+              <span className="kicker pb-1 text-paper/60">{t('SALDIRI · SAYFAYI AÇTIĞINDAN BERİ', 'ATTACKS · SINCE YOU OPENED THIS PAGE')}</span>
+            </div>
+            <a href="#kesif" className="brut-btn mt-6 w-full">
+              {t('HİKÂYEYİ BAŞLAT ↓', 'START THE STORY ↓')}
+            </a>
+          </motion.div>
+        </div>
 
-        <motion.a
-          href="#kesif"
-          aria-label="Hikâyeye başla"
-          className="absolute bottom-6 left-1/2 z-10 -translate-x-1/2 font-mono text-xs tracking-[0.2em] text-slate-400"
-          animate={{ y: [0, 8, 0] }}
-          transition={{ repeat: Infinity, duration: 1.8 }}
-        >
-          KAYDIR ↓
-        </motion.a>
+        <Ticker items={feed} />
       </section>
 
       {/* Hikâye: 60 saniyelik saldırı, scroll ile ilerler */}
@@ -146,8 +183,22 @@ export default function App() {
         <RiskTest />
       </div>
 
-      <footer className="relative z-10 border-t border-white/10 px-6 py-10 text-center font-mono text-xs text-slate-500">
-        Tüm saldırılar ve kurumlar temsilidir · AWS Fırat Front-End Hackathon 2026
+      <footer className="paper relative z-10 border-t-2 border-ink px-6 py-14 md:px-10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-8 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="display text-[clamp(3.5rem,10vw,8rem)]">SALDIRI/60</p>
+            <p className="mt-3 max-w-md text-lg leading-snug text-ink/70">
+              {t(
+                'Tüm saldırılar, kurumlar ve markalar kurgusaldır; eğitim amaçlı bir simülasyondur.',
+                'All attacks, organizations and brands are fictional; this is an educational simulation.'
+              )}
+            </p>
+          </div>
+          <div className="flex flex-col items-start gap-3 md:items-end">
+            <span className="stamp text-ink">{t('SİMÜLASYON', 'SIMULATION')}</span>
+            <p className="kicker text-ink/70">AWS Fırat · Front-End Hackathon 2026</p>
+          </div>
+        </div>
       </footer>
     </main>
   )

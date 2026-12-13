@@ -1,75 +1,86 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, animate, motion, useInView, useReducedMotion } from 'framer-motion'
+import { useLang } from '../../lib/i18n'
+import { sfx } from '../../lib/sound'
 
 // ───────────────────────── Vaka verisi (tüm markalar kurgusaldır) ─────────────────────────
-// parts: [{ t, flag?: 'bad' | 'good', note? }] — cevaptan sonra flag'li parçalar vurgulanır.
+// Metin alanları { tr, en }; parts: [{ t, flag?: 'bad' | 'good', note? }]
+const L = (tr, en) => ({ tr, en })
+const S = (t) => ({ t: L(t, t) }) // iki dilde aynı parça (domain, sembol)
+
+const TRICKS = {
+  subdomain: L('Alt alan adı hilesi', 'Subdomain trick'),
+  lookalike: L('Harf değişimi', 'Look-alike letters'),
+  shortlink: L('Kısa link ve ödül', 'Short link & prize'),
+}
+
 const RAW_CASES = [
   {
     id: 'nova-mail',
     type: 'email',
     brand: 'Nova Bank',
     verdict: 'phish',
-    trick: 'Alt alan adı hilesi',
+    trick: 'subdomain',
     meta: {
       from: [
-        { t: 'Nova Bank Güvenlik <' },
-        { t: 'guvenlik@novabank-destek.com', flag: 'bad', note: "Gerçek alan adı novabank.com.tr. Sona eklenen '-destek.com' sahte." },
-        { t: '>' },
+        { t: L('Nova Bank Güvenlik <', 'Nova Bank Security <') },
+        { t: L('guvenlik@novabank-destek.com', 'guvenlik@novabank-destek.com'), flag: 'bad', note: L("Gerçek alan adı novabank.com.tr. Sona eklenen '-destek.com' sahte.", "The real domain is novabank.com.tr. The appended '-destek.com' is fake.") },
+        S('>'),
       ],
-      subject: [{ t: 'Hesabınız askıya alındı!', flag: 'bad', note: 'Panik yaratan konu satırı: düşünmeden tıklaman isteniyor.' }],
+      subject: [{ t: L('Hesabınız askıya alındı!', 'Your account has been suspended!'), flag: 'bad', note: L('Panik yaratan konu satırı: düşünmeden tıklaman isteniyor.', 'A panic subject line: it wants you to click without thinking.') }],
       cta: {
-        label: 'Hesabımı Doğrula',
+        label: L('Hesabımı Doğrula', 'Verify My Account'),
         url: [
-          { t: 'https://novabank.com.tr.' },
-          { t: 'hesap-dogrula.xyz', flag: 'bad', note: "Alan adı sağdan okunur: asıl site 'hesap-dogrula.xyz'. Baştaki novabank.com.tr sadece süs." },
-          { t: '/giris' },
+          S('https://novabank.com.tr.'),
+          { t: L('hesap-dogrula.xyz', 'hesap-dogrula.xyz'), flag: 'bad', note: L("Alan adı sağdan okunur: asıl site 'hesap-dogrula.xyz'. Baştaki novabank.com.tr sadece süs.", "Domains read right to left: the real site is 'hesap-dogrula.xyz'. The novabank.com.tr part is decoration.") },
+          S('/giris'),
         ],
       },
     },
     parts: [
-      { t: 'Sayın Müşterimiz,', flag: 'bad', note: 'Bankan seni adınla tanır; genel hitap toplu gönderimin işaretidir.' },
-      { t: '\n\nHesabınızda şüpheli bir giriş tespit edildi. ' },
-      { t: '2 saat içinde doğrulama yapmazsanız hesabınız kalıcı olarak kapatılacaktır.', flag: 'bad', note: 'Aciliyet baskısı: süre sınırı kontrol etmeni engellemek için konur.' },
+      { t: L('Sayın Müşterimiz,', 'Dear Customer,'), flag: 'bad', note: L('Bankan seni adınla tanır; genel hitap toplu gönderimin işaretidir.', 'Your bank knows your name; a generic greeting signals a mass mailing.') },
+      { t: L('\n\nHesabınızda şüpheli bir giriş tespit edildi. ', '\n\nSuspicious sign-in activity was detected on your account. ') },
+      { t: L('2 saat içinde doğrulama yapmazsanız hesabınız kalıcı olarak kapatılacaktır.', 'If you do not verify within 2 hours, your account will be permanently closed.'), flag: 'bad', note: L('Aciliyet baskısı: süre sınırı kontrol etmeni engellemek için konur.', 'Urgency pressure: the deadline is there to stop you from checking.') },
     ],
-    explain: 'Gönderen ve link sahte alan adlarına gidiyor; aciliyet dili ve genel hitap da tipik oltalama işaretleri.',
+    explain: L('Gönderen ve link sahte alan adlarına gidiyor; aciliyet dili ve genel hitap da tipik oltalama işaretleri.', 'Both sender and link use fake domains; urgent tone and a generic greeting are classic phishing signs.'),
   },
   {
     id: 'kargo-sms',
     type: 'sms',
     brand: 'KargoNet',
     verdict: 'safe',
-    meta: { sender: [{ t: 'KARGONET', flag: 'good', note: 'Kayıtlı gönderici başlığı, rastgele bir numara değil.' }] },
+    meta: { sender: [{ t: L('KARGONET', 'KARGONET'), flag: 'good', note: L('Kayıtlı gönderici başlığı, rastgele bir numara değil.', 'A registered sender ID, not a random number.') }] },
     parts: [
-      { t: 'Sayın Ayşe K.,', flag: 'good', note: 'Adınla hitap ediyor.' },
-      { t: ' 4821 nolu gönderiniz bugün 14:00-18:00 arasında teslim edilecektir. ' },
-      { t: 'Takip için KargoNet uygulamasını açabilirsiniz.', flag: 'good', note: 'Link yok; seni zaten kullandığın uygulamaya yönlendiriyor.' },
+      { t: L('Sayın Ayşe K.,', 'Dear Ayşe K.,'), flag: 'good', note: L('Adınla hitap ediyor.', 'It addresses you by name.') },
+      { t: L(' 4821 nolu gönderiniz bugün 14:00-18:00 arasında teslim edilecektir. ', ' your parcel #4821 will be delivered today between 14:00 and 18:00. ') },
+      { t: L('Takip için KargoNet uygulamasını açabilirsiniz.', 'You can track it in the KargoNet app.'), flag: 'good', note: L('Link yok; seni zaten kullandığın uygulamaya yönlendiriyor.', 'No link; it points you to the app you already use.') },
     ],
-    explain: 'Bilgi veriyor, senden hiçbir şey istemiyor: link, şifre ya da ödeme yok.',
+    explain: L('Bilgi veriyor, senden hiçbir şey istemiyor: link, şifre ya da ödeme yok.', 'It informs you and asks for nothing: no link, password or payment.'),
   },
   {
     id: 'stream-site',
     type: 'site',
     brand: 'StreamBox',
     verdict: 'phish',
-    trick: 'Harf değişimi',
+    trick: 'lookalike',
     meta: {
       secure: false,
       url: [
-        { t: 'http://', flag: 'bad', note: "Bağlantı şifresiz (http) ve adres çubuğunda 'Güvenli değil' yazıyor." },
-        { t: 'www.' },
-        { t: 'strearnbox.com', flag: 'bad', note: "'rn' harfleri yan yana 'm' gibi görünür: streambox değil strearnbox." },
-        { t: '/hediye' },
+        { t: L('http://', 'http://'), flag: 'bad', note: L("Bağlantı şifresiz (http) ve adres çubuğunda 'Güvenli değil' yazıyor.", "The connection is unencrypted (http) and the address bar says 'Not secure'.") },
+        S('www.'),
+        { t: L('strearnbox.com', 'strearnbox.com'), flag: 'bad', note: L("'rn' harfleri yan yana 'm' gibi görünür: streambox değil strearnbox.", "'rn' side by side looks like 'm': it's strearnbox, not streambox.") },
+        S('/hediye'),
       ],
-      title: 'Hesabına giriş yap',
-      fields: ['E-posta', 'Şifre', 'Kart numarası'],
-      button: 'Hediyemi al',
+      title: L('Hesabına giriş yap', 'Sign in to your account'),
+      fields: [L('E-posta', 'Email'), L('Şifre', 'Password'), L('Kart numarası', 'Card number')],
+      button: L('Hediyemi al', 'Claim my gift'),
     },
     parts: [
-      { t: '🎁 Tebrikler! 12 ay ücretsiz üyelik kazandınız.', flag: 'bad', note: 'Beklenmedik ödül: oltalamanın en eski yemi.' },
-      { t: ' ' },
-      { t: 'Hediyeni almak için kart bilgilerini doğrula.', flag: 'bad', note: 'Ücretsiz bir şey için kart bilgisi istenmez.' },
+      { t: L('🎁 Tebrikler! 12 ay ücretsiz üyelik kazandınız.', '🎁 Congratulations! You won a free 12-month membership.'), flag: 'bad', note: L('Beklenmedik ödül: oltalamanın en eski yemi.', 'An unexpected prize: the oldest bait in phishing.') },
+      S(' '),
+      { t: L('Hediyeni almak için kart bilgilerini doğrula.', 'Verify your card details to claim your gift.'), flag: 'bad', note: L('Ücretsiz bir şey için kart bilgisi istenmez.', 'Nobody needs your card for something free.') },
     ],
-    explain: 'Taklit alan adı, şifresiz bağlantı ve "ücretsiz ama kartını gir" çelişkisi.',
+    explain: L('Taklit alan adı, şifresiz bağlantı ve "ücretsiz ama kartını gir" çelişkisi.', 'A look-alike domain, an unencrypted connection and the "free, but enter your card" contradiction.'),
   },
   {
     id: 'cloud-mail',
@@ -78,37 +89,37 @@ const RAW_CASES = [
     verdict: 'safe',
     meta: {
       from: [
-        { t: 'CloudDepo <' },
-        { t: 'bildirim@clouddepo.com', flag: 'good', note: 'Markanın kendi alan adı, ek ya da harf oyunu yok.' },
-        { t: '>' },
+        S('CloudDepo <'),
+        { t: L('bildirim@clouddepo.com', 'bildirim@clouddepo.com'), flag: 'good', note: L('Markanın kendi alan adı, ek ya da harf oyunu yok.', "The brand's own domain, no additions or letter tricks.") },
+        S('>'),
       ],
-      subject: [{ t: 'Yeni bir cihazdan giriş yapıldı' }],
+      subject: [{ t: L('Yeni bir cihazdan giriş yapıldı', 'New sign-in from a device') }],
     },
     parts: [
-      { t: 'Merhaba Ayşe,', flag: 'good', note: 'Kişisel hitap.' },
-      { t: '\n\nHesabınıza Windows · Elazığ konumundan giriş yapıldı. ' },
-      { t: 'Bu siz değilseniz uygulamadaki Güvenlik sekmesinden oturumu kapatabilirsiniz.', flag: 'good', note: 'Link vermiyor; işlemi kendi uygulamanda yapmanı söylüyor.' },
-      { t: '\n\n' },
-      { t: 'CloudDepo sizden asla e-postayla şifrenizi istemez.', flag: 'good', note: 'Gerçek kurumlar bu uyarıyı ekler.' },
+      { t: L('Merhaba Ayşe,', 'Hi Ayşe,'), flag: 'good', note: L('Kişisel hitap.', 'Personal greeting.') },
+      { t: L('\n\nHesabınıza Windows · Elazığ konumundan giriş yapıldı. ', '\n\nYour account was signed in from Windows · Elazığ. ') },
+      { t: L('Bu siz değilseniz uygulamadaki Güvenlik sekmesinden oturumu kapatabilirsiniz.', "If this wasn't you, you can end the session from the Security tab in the app."), flag: 'good', note: L('Link vermiyor; işlemi kendi uygulamanda yapmanı söylüyor.', 'No link; it tells you to act inside your own app.') },
+      S('\n\n'),
+      { t: L('CloudDepo sizden asla e-postayla şifrenizi istemez.', 'CloudDepo will never ask for your password by email.'), flag: 'good', note: L('Gerçek kurumlar bu uyarıyı ekler.', 'Legitimate services include this warning.') },
     ],
-    explain: 'Gerçek bir güvenlik bildirimi: doğru alan adı, kişisel hitap ve tıklanacak link yok.',
+    explain: L('Gerçek bir güvenlik bildirimi: doğru alan adı, kişisel hitap ve tıklanacak link yok.', 'A genuine security notice: correct domain, personal greeting and nothing to click.'),
   },
   {
     id: 'market-sms',
     type: 'sms',
     brand: 'MarketPlus',
     verdict: 'phish',
-    trick: 'Kısa link ve ödül',
-    meta: { sender: [{ t: '+44 7700 900123', flag: 'bad', note: 'Türk bir marka yabancı bir cep numarasından SMS atmaz.' }] },
+    trick: 'shortlink',
+    meta: { sender: [{ t: L('+44 7700 900123', '+44 7700 900123'), flag: 'bad', note: L('Türk bir marka yabancı bir cep numarasından SMS atmaz.', "A Turkish brand doesn't text you from a foreign mobile number.") }] },
     parts: [
-      { t: 'MarketPlus: ' },
-      { t: '5.000 TL hediye çeki kazandınız!', flag: 'bad', note: 'Katılmadığın çekilişten ödül.' },
-      { t: ' ' },
-      { t: 'Son 3 saat:', flag: 'bad', note: 'Aciliyet baskısı.' },
-      { t: ' ' },
-      { t: 'kisa.lnk/mp5000', flag: 'bad', note: 'Kısa link gerçek adresi gizler; nereye gittiğini göremezsin.' },
+      S('MarketPlus: '),
+      { t: L('5.000 TL hediye çeki kazandınız!', 'You won a 5,000 TL gift voucher!'), flag: 'bad', note: L('Katılmadığın çekilişten ödül.', "A prize from a draw you never entered.") },
+      S(' '),
+      { t: L('Son 3 saat:', 'Last 3 hours:'), flag: 'bad', note: L('Aciliyet baskısı.', 'Urgency pressure.') },
+      S(' '),
+      { t: L('kisa.lnk/mp5000', 'kisa.lnk/mp5000'), flag: 'bad', note: L('Kısa link gerçek adresi gizler; nereye gittiğini göremezsin.', "A short link hides the real address; you can't see where it goes.") },
     ],
-    explain: 'Yabancı numara, ödül, süre baskısı ve adresi gizleyen kısa link bir arada.',
+    explain: L('Yabancı numara, ödül, süre baskısı ve adresi gizleyen kısa link bir arada.', 'Foreign number, prize, time pressure and a short link hiding the address, all at once.'),
   },
   {
     id: 'nova-site',
@@ -118,42 +129,42 @@ const RAW_CASES = [
     meta: {
       secure: true,
       url: [
-        { t: 'https://' },
-        { t: 'www.novabank.com.tr', flag: 'good', note: 'Doğru alan adı, şifreli bağlantı (kilit simgesi).' },
-        { t: '/bireysel/giris' },
+        S('https://'),
+        { t: L('www.novabank.com.tr', 'www.novabank.com.tr'), flag: 'good', note: L('Doğru alan adı, şifreli bağlantı (kilit simgesi).', 'Correct domain and an encrypted connection (padlock).') },
+        S('/bireysel/giris'),
       ],
-      title: 'Bireysel İnternet Şubesi',
-      fields: ['Müşteri No / T.C. Kimlik No', 'Şifre'],
-      button: 'Giriş',
+      title: L('Bireysel İnternet Şubesi', 'Personal Online Banking'),
+      fields: [L('Müşteri No / T.C. Kimlik No', 'Customer No / National ID'), L('Şifre', 'Password')],
+      button: L('Giriş', 'Sign in'),
     },
     parts: [
-      { t: 'Nova Bank çalışanları şifrenizi asla telefonla veya e-postayla sormaz.', flag: 'good', note: 'Gerçek banka sayfalarındaki standart uyarı.' },
+      { t: L('Nova Bank çalışanları şifrenizi asla telefonla veya e-postayla sormaz.', 'Nova Bank staff will never ask for your password by phone or email.'), flag: 'good', note: L('Gerçek banka sayfalarındaki standart uyarı.', 'The standard warning on real bank pages.') },
     ],
-    explain: 'Adres çubuğunda doğru alan adı ve kilit var; sayfada ödül ya da panik dili yok.',
+    explain: L('Adres çubuğunda doğru alan adı ve kilit var; sayfada ödül ya da panik dili yok.', 'The address bar shows the right domain and a padlock; no prizes or panic on the page.'),
   },
   {
     id: 'cloud-phish',
     type: 'email',
     brand: 'CloudDepo',
     verdict: 'phish',
-    trick: 'Harf değişimi',
+    trick: 'lookalike',
     meta: {
       from: [
-        { t: 'CloudDepo Destek <destek@' },
-        { t: 'c1ouddepo.com', flag: 'bad', note: "'l' yerine '1' yazılmış: c1ouddepo." },
-        { t: '>' },
+        { t: L('CloudDepo Destek <destek@', 'CloudDepo Support <destek@') },
+        { t: L('c1ouddepo.com', 'c1ouddepo.com'), flag: 'bad', note: L("'l' yerine '1' yazılmış: c1ouddepo.", "A '1' instead of an 'l': c1ouddepo.") },
+        S('>'),
       ],
-      subject: [{ t: 'Depolama alanınız doldu: dosyalarınız silinecek', flag: 'bad', note: 'Kayıp korkusuyla aciliyet yaratıyor.' }],
+      subject: [{ t: L('Depolama alanınız doldu: dosyalarınız silinecek', 'Storage full: your files will be deleted'), flag: 'bad', note: L('Kayıp korkusuyla aciliyet yaratıyor.', 'It creates urgency through fear of loss.') }],
       cta: {
-        label: 'Ücretsiz Alan Talep Et',
-        url: [{ t: 'http://kisa.lnk/cd-depo', flag: 'bad', note: 'Şifresiz bağlantı ve gerçek adresi gizleyen kısa link.' }],
+        label: L('Ücretsiz Alan Talep Et', 'Claim Free Storage'),
+        url: [{ t: L('http://kisa.lnk/cd-depo', 'http://kisa.lnk/cd-depo'), flag: 'bad', note: L('Şifresiz bağlantı ve gerçek adresi gizleyen kısa link.', 'An unencrypted, shortened link that hides the real address.') }],
       },
     },
     parts: [
-      { t: 'Değerli kullanıcı,', flag: 'bad', note: 'Genel hitap.' },
-      { t: '\n\nDepolama alanınız %100 doldu. Dosyalarınızın silinmemesi için ücretsiz ek alanınızı hemen talep edin.' },
+      { t: L('Değerli kullanıcı,', 'Dear user,'), flag: 'bad', note: L('Genel hitap.', 'Generic greeting.') },
+      { t: L('\n\nDepolama alanınız %100 doldu. Dosyalarınızın silinmemesi için ücretsiz ek alanınızı hemen talep edin.', '\n\nYour storage is 100% full. Claim your free extra space now so your files are not deleted.') },
     ],
-    explain: 'Tek harfi değiştirilmiş alan adı ve kısa link; gerçek servis seni uygulamaya yönlendirirdi.',
+    explain: L('Tek harfi değiştirilmiş alan adı ve kısa link; gerçek servis seni uygulamaya yönlendirirdi.', 'A domain with one letter swapped and a short link; the real service would send you to its app.'),
   },
   {
     id: 'market-mail',
@@ -162,32 +173,32 @@ const RAW_CASES = [
     verdict: 'safe',
     meta: {
       from: [
-        { t: 'MarketPlus <' },
-        { t: 'siparis@marketplus.com.tr', flag: 'good', note: 'Markanın gerçek alan adı.' },
-        { t: '>' },
+        S('MarketPlus <'),
+        { t: L('siparis@marketplus.com.tr', 'siparis@marketplus.com.tr'), flag: 'good', note: L('Markanın gerçek alan adı.', "The brand's real domain.") },
+        S('>'),
       ],
       subject: [
-        { t: 'Siparişiniz kargoya verildi ' },
-        { t: '(#MP-20481)', flag: 'good', note: 'Gerçekten verdiğin siparişin numarası.' },
+        { t: L('Siparişiniz kargoya verildi ', 'Your order has shipped ') },
+        { t: L('(#MP-20481)', '(#MP-20481)'), flag: 'good', note: L('Gerçekten verdiğin siparişin numarası.', 'The number of an order you actually placed.') },
       ],
       cta: {
-        label: 'Siparişimi görüntüle',
+        label: L('Siparişimi görüntüle', 'View my order'),
         url: [
-          { t: 'https://' },
-          { t: 'www.marketplus.com.tr', flag: 'good', note: 'Link markanın kendi alan adına gidiyor.' },
-          { t: '/hesabim/siparisler' },
+          S('https://'),
+          { t: L('www.marketplus.com.tr', 'www.marketplus.com.tr'), flag: 'good', note: L('Link markanın kendi alan adına gidiyor.', "The link goes to the brand's own domain.") },
+          S('/hesabim/siparisler'),
         ],
       },
     },
     parts: [
-      { t: 'Merhaba Ayşe,', flag: 'good', note: 'Kişisel hitap.' },
-      { t: '\n\nSipariş ettiğiniz 2 ürün bugün kargoya verildi. Tahmini teslim: 2 iş günü.' },
+      { t: L('Merhaba Ayşe,', 'Hi Ayşe,'), flag: 'good', note: L('Kişisel hitap.', 'Personal greeting.') },
+      { t: L('\n\nSipariş ettiğiniz 2 ürün bugün kargoya verildi. Tahmini teslim: 2 iş günü.', '\n\nThe 2 items you ordered shipped today. Estimated delivery: 2 business days.') },
     ],
-    explain: 'Beklediğin bir siparişle ilgili, doğru alan adından geliyor ve link de aynı alan adına gidiyor.',
+    explain: L('Beklediğin bir siparişle ilgili, doğru alan adından geliyor ve link de aynı alan adına gidiyor.', "It's about an order you're expecting, comes from the right domain, and links to that same domain."),
   },
 ]
 
-// Her vakadaki not taşıyan parçalara sırayla numara verir (rozet + açıklama listesi için)
+// Not taşıyan parçalara sırayla numara verir (rozet + açıklama listesi için)
 function annotate(c) {
   let n = 0
   const notes = []
@@ -213,12 +224,16 @@ function annotate(c) {
 const CASES = RAW_CASES.map(annotate)
 
 const BRAND_COLOR = {
-  'Nova Bank': '#2563eb',
-  KargoNet: '#f97316',
-  StreamBox: '#e11d48',
-  CloudDepo: '#0ea5e9',
-  MarketPlus: '#16a34a',
+  'Nova Bank': '#1d4ed8',
+  KargoNet: '#ea580c',
+  StreamBox: '#be123c',
+  CloudDepo: '#0369a1',
+  MarketPlus: '#15803d',
 }
+
+const TYPE_LABEL = { email: L('E-POSTA', 'EMAIL'), sms: L('SMS', 'SMS'), site: L('SİTE', 'WEBSITE') }
+
+const EASE = [0.2, 0.8, 0.2, 1]
 
 function shuffle(arr) {
   const a = [...arr]
@@ -229,33 +244,45 @@ function shuffle(arr) {
   return a
 }
 
+function titleFor(score, t) {
+  if (score >= 8) return t('Oltalama avcısı', 'Phish hunter')
+  if (score >= 6) return t('Keskin göz', 'Sharp eye')
+  if (score >= 4) return t('Dikkatli', 'Careful')
+  return t('Kolay av', 'Easy prey')
+}
+
 // ───────────────────────── Vurgulanabilir metin parçası ─────────────────────────
 function Seg({ p, revealed, light, reduce }) {
-  if (!revealed || !p.flag) return <span>{p.t}</span>
+  const { t } = useLang()
+  const text = t(p.t)
+  if (!revealed || !p.flag) return <span>{text}</span>
   const bad = p.flag === 'bad'
-  const cls = light
-    ? bad
-      ? 'bg-rose-100 text-rose-700 decoration-rose-500'
-      : 'bg-emerald-100 text-emerald-700 decoration-emerald-500'
-    : bad
-      ? 'bg-danger/20 text-rose-200 decoration-danger'
-      : 'bg-safe/15 text-emerald-200 decoration-safe'
+  const marker = bad
+    ? light ? 'rgba(255,59,48,.22)' : 'rgba(255,59,48,.35)'
+    : light ? 'rgba(0,210,106,.28)' : 'rgba(0,210,106,.3)'
+  const delay = reduce ? 0 : (p.n ?? 0) * 0.16
   return (
     <motion.span
-      initial={reduce ? false : { opacity: 0.4 }}
-      animate={{ opacity: 1 }}
-      transition={{ delay: reduce ? 0 : (p.n ?? 0) * 0.18, duration: 0.3 }}
-      className={`rounded px-0.5 underline decoration-2 underline-offset-4 ${cls}`}
+      initial={reduce ? false : { backgroundSize: '0% 100%' }}
+      animate={{ backgroundSize: '100% 100%' }}
+      transition={{ delay, duration: 0.45, ease: EASE }}
+      style={{
+        backgroundImage: `linear-gradient(${marker}, ${marker})`,
+        backgroundRepeat: 'no-repeat',
+        boxDecorationBreak: 'clone',
+        WebkitBoxDecorationBreak: 'clone',
+      }}
+      className={`underline decoration-[3px] underline-offset-4 ${bad ? 'decoration-danger' : 'decoration-safe'} ${
+        light ? '' : bad ? 'text-paper' : 'text-paper'
+      }`}
     >
-      {p.t}
+      {text}
       {p.n && (
         <motion.sup
           initial={reduce ? false : { scale: 0 }}
           animate={{ scale: 1 }}
-          transition={{ delay: reduce ? 0 : (p.n ?? 0) * 0.18 + 0.1, type: 'spring', stiffness: 400 }}
-          className={`ml-0.5 inline-grid h-4 w-4 place-items-center rounded-full align-super font-mono text-[9px] font-semibold no-underline ${
-            bad ? 'bg-danger text-white' : 'bg-safe text-ink'
-          }`}
+          transition={{ delay: delay + 0.15, type: 'spring', stiffness: 500, damping: 22 }}
+          className="ml-1 inline-grid h-4 min-w-4 place-items-center bg-ink px-0.5 align-super font-mono text-[9px] font-extrabold text-paper no-underline"
         >
           {p.n}
         </motion.sup>
@@ -270,57 +297,59 @@ function Segs({ parts, ...rest }) {
 
 // ───────────────────────── Görünümler ─────────────────────────
 function EmailView({ c, revealed, reduce }) {
+  const { t } = useLang()
   const { from, subject, cta } = c.meta
   return (
-    <div className="overflow-hidden rounded-2xl bg-white text-slate-800 shadow-2xl shadow-black/40">
-      <div className="border-b border-slate-200 bg-slate-50 px-5 py-4 text-sm">
+    <div className="brut-card-paper">
+      <div className="border-b-2 border-ink px-4 py-3 text-sm sm:px-5">
         <p className="break-words">
-          <span className="text-slate-500">Kimden: </span>
+          <span className="kicker mr-2 text-ink/50">{t('Kimden', 'From')}</span>
           <Segs parts={from} revealed={revealed} light reduce={reduce} />
         </p>
-        <p className="mt-1 font-semibold break-words">
-          <span className="font-normal text-slate-500">Konu: </span>
+        <p className="mt-1.5 font-bold break-words">
+          <span className="kicker mr-2 font-semibold text-ink/50">{t('Konu', 'Subject')}</span>
           <Segs parts={subject} revealed={revealed} light reduce={reduce} />
         </p>
       </div>
-      <div className="px-5 py-5 text-[15px] leading-relaxed whitespace-pre-line">
+      <div className="px-4 py-5 text-[15px] leading-relaxed whitespace-pre-line sm:px-5">
         <Segs parts={c.parts} revealed={revealed} light reduce={reduce} />
       </div>
       {cta && (
-        <div className="px-5 pb-5">
+        <div className="px-4 pb-5 sm:px-5">
           <div
             aria-hidden="true"
-            className="inline-block cursor-default rounded-lg px-4 py-2.5 text-sm font-semibold text-white"
+            className="inline-block cursor-default px-4 py-2.5 text-sm font-bold text-white"
             style={{ background: BRAND_COLOR[c.brand] }}
           >
-            {cta.label}
+            {t(cta.label)}
           </div>
-          <p className="mt-2 font-mono text-[11px] break-all text-slate-500">
-            <span className="text-slate-400">bağlantı → </span>
+          <p className="mt-2 font-mono text-[11px] break-all text-ink/60">
+            <span className="text-ink/40">{t('bağlantı', 'link')} → </span>
             <Segs parts={cta.url} revealed={revealed} light reduce={reduce} />
           </p>
         </div>
       )}
-      <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-400">{c.brand}</p>
+      <p className="border-t-2 border-ink px-4 py-2.5 font-mono text-[11px] tracking-widest text-ink/50 uppercase sm:px-5">{c.brand}</p>
     </div>
   )
 }
 
 function SmsView({ c, revealed, reduce }) {
+  const { t } = useLang()
   return (
-    <div className="mx-auto w-full max-w-sm rounded-[2.2rem] border-4 border-slate-700 bg-black p-3 shadow-2xl shadow-black/50">
-      <div className="mx-auto mb-3 h-5 w-24 rounded-full bg-slate-800" />
-      <div className="flex flex-col items-center gap-1 border-b border-white/10 pb-3">
-        <div className="grid h-10 w-10 place-items-center rounded-full bg-slate-700 font-display text-sm text-slate-200">
+    <div className="mx-auto w-full max-w-sm border-[6px] border-paper bg-ink p-3 shadow-[8px_8px_0_#ffd400]">
+      <div className="mx-auto mb-3 h-3 w-20 bg-paper/20" aria-hidden="true" />
+      <div className="flex flex-col items-center gap-1 border-b-2 border-paper/20 pb-3">
+        <div className="grid h-10 w-10 place-items-center bg-paper font-mono text-sm font-extrabold text-ink">
           {c.brand[0]}
         </div>
-        <p className="font-mono text-xs text-slate-200">
+        <p className="font-mono text-xs text-paper">
           <Segs parts={c.meta.sender} revealed={revealed} reduce={reduce} />
         </p>
-        <p className="text-[10px] text-slate-500">Kısa Mesaj · Bugün 10:42</p>
+        <p className="kicker text-[10px] text-paper/50">{t('Kısa mesaj · Bugün 10:42', 'Text message · Today 10:42')}</p>
       </div>
-      <div className="min-h-48 px-2 py-4">
-        <div className="max-w-[85%] rounded-2xl rounded-bl-md bg-slate-800 px-4 py-3 text-sm leading-relaxed text-slate-100">
+      <div className="min-h-48 px-1 py-4">
+        <div className="max-w-[88%] border-2 border-paper/30 bg-ink-2 px-4 py-3 text-sm leading-relaxed text-paper">
           <Segs parts={c.parts} revealed={revealed} reduce={reduce} />
         </div>
       </div>
@@ -337,49 +366,50 @@ function LockIcon() {
 }
 
 function SiteView({ c, revealed, reduce }) {
+  const { t } = useLang()
   const { secure, url, title, fields, button } = c.meta
   const color = BRAND_COLOR[c.brand]
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/10 bg-panel shadow-2xl shadow-black/50">
+    <div className="border-2 border-paper bg-ink shadow-[8px_8px_0_#ffd400]">
       {/* Tarayıcı çubuğu */}
-      <div className="flex items-center gap-3 border-b border-white/10 bg-[#161a33] px-3 py-2.5">
+      <div className="flex items-center gap-2 border-b-2 border-paper bg-ink-2 px-2.5 py-2 sm:gap-3 sm:px-3">
         <div className="hidden gap-1.5 sm:flex" aria-hidden="true">
-          <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+          <span className="h-3 w-3 border-2 border-paper/60" />
+          <span className="h-3 w-3 border-2 border-paper/60" />
+          <span className="h-3 w-3 border-2 border-paper/60" />
         </div>
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full bg-ink/80 px-3 py-1.5 font-mono text-[11px] text-slate-300">
+        <div className="flex min-w-0 flex-1 items-center gap-2 border-2 border-paper/30 bg-ink px-2.5 py-1.5 font-mono text-[11px] text-paper/80">
           {secure ? (
-            <span className="text-slate-400"><LockIcon /></span>
+            <span className="text-paper/60"><LockIcon /></span>
           ) : (
-            <span className="shrink-0 rounded bg-danger/15 px-1.5 py-0.5 text-[10px] text-rose-300">⚠ Güvenli değil</span>
+            <span className="shrink-0 bg-danger px-1.5 py-0.5 text-[10px] font-bold text-paper">⚠ {t('Güvenli değil', 'Not secure')}</span>
           )}
           <span className="min-w-0 truncate">
             <Segs parts={url} revealed={revealed} reduce={reduce} />
           </span>
         </div>
       </div>
-      {/* Sahte sayfa: tamamen işlevsiz görsel */}
-      <div className="pointer-events-none relative bg-slate-50 px-5 py-6 text-slate-800 select-none sm:px-8" aria-hidden={revealed ? undefined : undefined}>
-        <span className="absolute top-3 right-3 rounded-full bg-slate-800 px-2 py-0.5 font-mono text-[9px] tracking-widest text-white">
-          SİMÜLASYON
+      {/* Sahte sayfa: tamamen işlevsiz görsel (gerçek input yok) */}
+      <div className="paper pointer-events-none relative px-4 py-6 select-none sm:px-8">
+        <span className="absolute top-3 right-3 bg-ink px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest text-hazard">
+          {t('SİMÜLASYON', 'SIMULATION')}
         </span>
-        <p className="font-display text-xl font-bold" style={{ color }}>
+        <p className="text-xl font-black" style={{ color }}>
           {c.brand}
         </p>
         <p className="mt-3 text-[15px] leading-relaxed">
           <Segs parts={c.parts} revealed={revealed} light reduce={reduce} />
         </p>
-        <div className="mx-auto mt-5 max-w-sm rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="mb-4 font-semibold">{title}</p>
-          {fields.map((f) => (
-            <div key={f} className="mb-3">
-              <div className="mb-1 text-xs text-slate-500">{f}</div>
-              <div className="h-10 rounded-md border border-slate-300 bg-slate-50" />
+        <div aria-hidden="true" className="mx-auto mt-5 max-w-sm border-2 border-ink/80 bg-white p-4 sm:p-5">
+          <p className="mb-4 font-bold">{t(title)}</p>
+          {fields.map((f, i) => (
+            <div key={i} className="mb-3">
+              <div className="mb-1 text-xs text-ink/60">{t(f)}</div>
+              <div className="h-10 border-2 border-ink/25 bg-paper/60" />
             </div>
           ))}
-          <div aria-hidden="true" className="mt-4 rounded-md py-2.5 text-center text-sm font-semibold text-white" style={{ background: color }}>
-            {button}
+          <div className="mt-4 py-2.5 text-center text-sm font-bold text-white" style={{ background: color }}>
+            {t(button)}
           </div>
         </div>
       </div>
@@ -393,17 +423,31 @@ function CaseView(props) {
   return <EmailView {...props} />
 }
 
-const TYPE_LABEL = { email: 'E-posta', sms: 'SMS', site: 'Web sitesi' }
-
-function titleFor(score) {
-  if (score >= 8) return 'Oltalama avcısı'
-  if (score >= 6) return 'Keskin göz'
-  if (score >= 4) return 'Dikkatli'
-  return 'Kolay av'
+// Cevap sonrası kartın üstüne inen damga
+function Stamp({ verdict, reduce }) {
+  const { t } = useLang()
+  const phish = verdict === 'phish'
+  return (
+    <motion.div
+      initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 2.2, rotate: -18 }}
+      animate={{ opacity: 1, scale: 1, rotate: -8 }}
+      transition={{ duration: 0.35, ease: EASE }}
+      className="pointer-events-none absolute top-4 right-2 z-10 sm:-right-4"
+      aria-hidden="true"
+    >
+      <span
+        className={`stamp bg-ink/90 text-3xl sm:text-5xl ${phish ? 'text-danger' : 'text-safe'}`}
+        style={{ transform: 'none' }}
+      >
+        {phish ? t('OLTALAMA', 'PHISHING') : t('GÜVENLİ', 'SAFE')}
+      </span>
+    </motion.div>
+  )
 }
 
 // ───────────────────────── Ana bileşen ─────────────────────────
 export default function PhishingLab() {
+  const { t, lang } = useLang()
   const reduce = useReducedMotion()
   const sectionRef = useRef(null)
   const inView = useInView(sectionRef, { amount: 0.4 })
@@ -419,16 +463,21 @@ export default function PhishingLab() {
 
   const choose = (choice) => {
     if (!current || answer || done) return
-    setAnswers((prev) => ({ ...prev, [current.id]: { choice, correct: choice === current.verdict } }))
+    const correct = choice === current.verdict
+    if (correct) sfx.correct()
+    else sfx.wrong()
+    setAnswers((prev) => ({ ...prev, [current.id]: { choice, correct } }))
   }
 
   const next = () => {
     if (!answer) return
+    sfx.whoosh()
     if (idx < order.length - 1) setIdx((i) => i + 1)
     else setDone(true)
   }
 
   const restart = () => {
+    sfx.click()
     setOrder(shuffle(CASES))
     setIdx(0)
     setAnswers({})
@@ -448,9 +497,11 @@ export default function PhishingLab() {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  // Sonuç sayacı
+  // Sonuç: sayaç + ses
   useEffect(() => {
     if (!done) return
+    if (score >= 6) sfx.success()
+    else sfx.alarm()
     if (reduce) { setShown(score); return }
     const ctrl = animate(0, score, { duration: 1.1, ease: 'easeOut', onUpdate: (v) => setShown(Math.round(v)) })
     return () => ctrl.stop()
@@ -462,158 +513,189 @@ export default function PhishingLab() {
     const tricks = {}
     missed.filter((c) => c.verdict === 'phish').forEach((c) => { tricks[c.trick] = (tricks[c.trick] ?? 0) + 1 })
     const top = Object.entries(tricks).sort((a, b) => b[1] - a[1])[0]
-    if (top) return `En çok kandığın hile: ${top[0]}`
-    if (missed.length) return 'Hiçbir oltalamaya kanmadın, ama bazı gerçek mesajlara fazla şüpheyle yaklaştın.'
-    return 'Hiçbir hileye kanmadın.'
-  }, [answers, order])
+    if (top) return { label: t('En çok kandığın hile', 'The trick that fooled you most'), value: t(TRICKS[top[0]]) }
+    if (missed.length) return { label: t('Durum', 'Status'), value: t('Hiçbir oltalamaya kanmadın, ama bazı gerçek mesajlara fazla şüpheyle yaklaştın.', "You didn't fall for any phishing, but you were too suspicious of some real messages.") }
+    return { label: t('Durum', 'Status'), value: t('Hiçbir hileye kanmadın.', "You didn't fall for a single trick.") }
+  }, [answers, order, t])
+
+  const resultTone = score >= 6 ? 'text-safe' : score >= 4 ? 'text-hazard' : 'text-danger'
 
   return (
-    <section id="lab" ref={sectionRef} className="relative min-h-svh px-6 py-24">
-      <div className="mx-auto max-w-5xl">
-        <p className="font-mono text-xs tracking-[0.2em] text-slate-500">02B — OLTALAMA LABORATUVARI</p>
-        <h2 className="mt-4 font-display text-4xl font-bold text-white md:text-5xl">
-          Hangisi gerçek? <span className="text-danger">Sen karar ver.</span>
-        </h2>
-        <p className="mt-4 max-w-2xl text-slate-300">
-          8 e-posta, SMS ve web sitesi. Bazıları gerçek, bazıları oltalama. Her birini incele ve karar ver; ardından
-          neyi kaçırdığını işaretleriyle göstereceğiz.
-        </p>
-
-        <div className="mx-auto mt-10 max-w-xl">
-          {/* İlerleme */}
-          <div className="mb-5 flex items-center justify-between gap-4">
-            <div className="flex gap-1.5" aria-label="İlerleme">
-              {order.map((c, i) => {
-                const a = answers[c.id]
-                const color = a ? (a.correct ? 'bg-safe' : 'bg-danger') : i === idx && !done ? 'bg-violet' : 'bg-white/15'
-                return (
-                  <motion.span
-                    key={c.id}
-                    layout
-                    className={`h-2 rounded-full ${color} ${i === idx && !done ? 'w-6' : 'w-2'}`}
-                  />
-                )
-              })}
-            </div>
-            <span className="font-mono text-xs text-slate-400">
-              {done ? `${order.length}/${order.length}` : `${idx + 1}/${order.length}`}
+    <section id="lab" ref={sectionRef} className="relative min-h-svh overflow-x-clip">
+      <div className="hazard-thin h-3 w-full" aria-hidden="true" />
+      <div className="mx-auto max-w-7xl px-6 py-20 md:px-10 md:py-28">
+        {/* Başlık bloğu */}
+        <div className="grid gap-6 md:grid-cols-12 md:items-end">
+          <div className="md:col-span-4">
+            <span
+              aria-hidden="true"
+              className="display block text-[7rem] leading-none text-transparent [-webkit-text-stroke:2px_#f2efe6] md:text-[11rem]"
+            >
+              02B
             </span>
           </div>
+          <div className="md:col-span-8">
+            <p className="kicker text-hazard">{t('Oltalama laboratuvarı · 8 vaka', 'Phishing lab · 8 cases')}</p>
+            <h2 className="display mt-3 text-5xl text-paper sm:text-6xl md:text-8xl">
+              {t('Hangisi', 'Which one')} <span className="text-hazard">{t('gerçek?', 'is real?')}</span>
+            </h2>
+            <p className="mt-5 max-w-prose text-lg leading-snug text-paper/70">
+              {t(
+                'E-posta, SMS ve web sitesi. Bazıları gerçek, bazıları oltalama. İncele, karar ver; ardından neyi kaçırdığını işaretleriyle gösterelim.',
+                "Emails, texts and websites. Some are real, some are phishing. Inspect, decide, and we'll mark exactly what you missed."
+              )}
+            </p>
+          </div>
+        </div>
 
-          <AnimatePresence mode="wait" initial={false}>
-            {!done ? (
-              <motion.div
-                key={current.id}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, x: 60 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, x: -60 }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <p className="mb-3 font-mono text-[11px] tracking-[0.15em] text-slate-500">
-                  VAKA {idx + 1} · {TYPE_LABEL[current.type].toLocaleUpperCase('tr-TR')}
+        <div className="mt-12 grid gap-8 md:grid-cols-12">
+          {/* Sol: ilerleme + vaka künyesi */}
+          <aside className="md:col-span-3">
+            <div className="flex items-center justify-between gap-4 md:block">
+              <div className="flex flex-wrap gap-1.5" aria-label={t('İlerleme', 'Progress')}>
+                {order.map((c, i) => {
+                  const a = answers[c.id]
+                  const cls = a
+                    ? a.correct ? 'bg-safe border-safe' : 'bg-danger border-danger'
+                    : i === idx && !done ? 'bg-hazard border-hazard' : 'border-paper/40'
+                  return <span key={c.id} className={`h-4 w-4 border-2 ${cls}`} />
+                })}
+              </div>
+              <p className="kicker shrink-0 text-paper/60 md:mt-4">
+                {done ? `${order.length}/${order.length}` : `${idx + 1}/${order.length}`} · {t('Skor', 'Score')} {score}
+              </p>
+            </div>
+
+            {!done && current && (
+              <div className="mt-6 hidden md:block">
+                <p className="kicker text-paper/50">{t('Vaka', 'Case')}</p>
+                <p className="display text-[6rem] text-hazard">{String(idx + 1).padStart(2, '0')}</p>
+                <span className="kicker mt-2 inline-block border-2 border-paper px-2 py-1 text-paper">{t(TYPE_LABEL[current.type])}</span>
+                <p className="mt-6 font-mono text-[11px] leading-relaxed text-paper/40">
+                  ← {t('güvenli', 'safe')} · → {t('oltalama', 'phishing')} · Enter {t('sonraki', 'next')}
                 </p>
-                <CaseView c={current} revealed={!!answer} reduce={reduce} />
-
-                {!answer ? (
-                  <div className="mt-6 grid grid-cols-2 gap-3">
-                    <button
-                      onClick={() => choose('safe')}
-                      className="rounded-xl border border-safe/40 bg-safe/10 py-4 font-semibold text-safe transition hover:bg-safe/20 focus-visible:ring-2 focus-visible:ring-safe focus-visible:outline-none"
-                    >
-                      ✓ Güvenli <span className="ml-1 hidden font-mono text-[10px] opacity-60 sm:inline">←</span>
-                    </button>
-                    <button
-                      onClick={() => choose('phish')}
-                      className="rounded-xl border border-danger/40 bg-danger/10 py-4 font-semibold text-danger transition hover:bg-danger/20 focus-visible:ring-2 focus-visible:ring-danger focus-visible:outline-none"
-                    >
-                      ⚠ Oltalama <span className="ml-1 hidden font-mono text-[10px] opacity-60 sm:inline">→</span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="mt-6">
-                    <motion.div
-                      initial={reduce ? false : { opacity: 0, y: 10 }}
-                      animate={
-                        reduce
-                          ? { opacity: 1 }
-                          : answer.correct
-                            ? { opacity: 1, y: 0 }
-                            : { opacity: 1, y: 0, x: [0, -8, 8, -6, 6, -3, 0] }
-                      }
-                      transition={{ duration: 0.45 }}
-                      className={`rounded-xl border px-4 py-3 ${
-                        answer.correct ? 'border-safe/40 bg-safe/10 text-safe' : 'border-danger/40 bg-danger/10 text-rose-300'
-                      }`}
-                      role="status"
-                    >
-                      <p className="font-semibold">
-                        {answer.correct ? 'Doğru! ' : 'Yanlış. '}
-                        Bu {current.verdict === 'phish' ? 'bir oltalama girişimiydi.' : 'gerçek ve güvenli bir mesajdı.'}
-                      </p>
-                      <p className="mt-1 text-sm text-slate-300">{current.explain}</p>
-                    </motion.div>
-
-                    <ol className="mt-4 space-y-2">
-                      {current.notes.map((n) => (
-                        <motion.li
-                          key={n.n}
-                          initial={reduce ? false : { opacity: 0, x: -10 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: reduce ? 0 : 0.2 + n.n * 0.12 }}
-                          className="flex items-start gap-3 text-sm text-slate-300"
-                        >
-                          <span
-                            className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full font-mono text-[10px] font-semibold ${
-                              n.flag === 'bad' ? 'bg-danger text-white' : 'bg-safe text-ink'
-                            }`}
-                          >
-                            {n.n}
-                          </span>
-                          {n.note}
-                        </motion.li>
-                      ))}
-                    </ol>
-
-                    <button
-                      onClick={next}
-                      className="mt-6 w-full rounded-xl bg-violet py-3.5 font-semibold text-white transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-violet focus-visible:outline-none"
-                    >
-                      {idx < order.length - 1 ? 'Sonraki →' : 'Sonucu gör →'}
-                      <span className="ml-2 hidden font-mono text-[10px] opacity-70 sm:inline">Enter</span>
-                    </button>
-                  </div>
-                )}
-              </motion.div>
-            ) : (
-              <motion.div
-                key="result"
-                initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.4 }}
-                className="rounded-2xl border border-white/10 bg-panel p-8 text-center"
-              >
-                <p className="font-mono text-xs tracking-[0.2em] text-slate-500">SONUÇ</p>
-                <p className="mt-4 font-display text-7xl font-bold text-white tabular-nums">
-                  {shown}
-                  <span className="text-3xl text-slate-500">/{order.length}</span>
-                </p>
-                <p
-                  className={`mt-3 font-display text-2xl font-bold ${
-                    score >= 6 ? 'text-safe' : score >= 4 ? 'text-amber-400' : 'text-danger'
-                  }`}
-                >
-                  {titleFor(score)}
-                </p>
-                <p className="mt-3 text-slate-300">{weakness}</p>
-                <button
-                  onClick={restart}
-                  className="mt-8 rounded-xl border border-white/15 px-6 py-3 font-semibold text-white transition hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-violet focus-visible:outline-none"
-                >
-                  ↻ Tekrar dene
-                </button>
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
+          </aside>
+
+          {/* Orta: içerik */}
+          <div className="min-w-0 md:col-span-8 md:col-start-5">
+            <AnimatePresence mode="wait" initial={false}>
+              {!done ? (
+                <motion.div
+                  key={current.id + lang}
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, x: 80 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, x: -80 }}
+                  transition={{ duration: 0.4, ease: EASE }}
+                >
+                  <p className="kicker mb-3 text-paper/60 md:hidden">
+                    {t('Vaka', 'Case')} {String(idx + 1).padStart(2, '0')} · {t(TYPE_LABEL[current.type])}
+                  </p>
+
+                  <motion.div
+                    className="relative"
+                    animate={answer && !answer.correct && !reduce ? { x: [0, -10, 10, -7, 7, -3, 0] } : { x: 0 }}
+                    transition={{ duration: 0.45 }}
+                  >
+                    <CaseView c={current} revealed={!!answer} reduce={reduce} />
+                    {answer && <Stamp verdict={current.verdict} reduce={reduce} />}
+                  </motion.div>
+
+                  {!answer ? (
+                    <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5">
+                      <button onClick={() => choose('safe')} className="brut-btn !bg-safe min-h-16 !px-3 text-xl !text-ink sm:text-2xl">
+                        ✓ {t('Güvenli', 'Safe')}
+                      </button>
+                      <button onClick={() => choose('phish')} className="brut-btn !bg-danger min-h-16 !px-3 text-xl !text-paper sm:text-2xl">
+                        ⚠ {t('Oltalama', 'Phishing')}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mt-8">
+                      <motion.div
+                        initial={reduce ? false : { clipPath: 'inset(0 100% 0 0)' }}
+                        animate={{ clipPath: 'inset(0 0% 0 0)' }}
+                        transition={{ duration: 0.45, ease: EASE }}
+                        className={`border-2 px-4 py-4 ${answer.correct ? 'border-safe bg-safe text-ink' : 'border-danger bg-danger text-paper'}`}
+                        role="status"
+                      >
+                        <p className="display text-3xl sm:text-4xl">
+                          {answer.correct ? t('Doğru.', 'Correct.') : t('Yanlış.', 'Wrong.')}{' '}
+                          <span className="opacity-80">
+                            {current.verdict === 'phish'
+                              ? t('Bu bir oltalamaydı.', 'This was phishing.')
+                              : t('Bu mesaj gerçekti.', 'This one was real.')}
+                          </span>
+                        </p>
+                        <p className="mt-2 text-[15px] leading-snug font-medium">{t(current.explain)}</p>
+                      </motion.div>
+
+                      <ol className="mt-6 border-t-2 border-paper">
+                        {current.notes.map((n) => (
+                          <motion.li
+                            key={n.n}
+                            initial={reduce ? false : { opacity: 0, x: -12 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: reduce ? 0 : 0.2 + n.n * 0.1, duration: 0.35, ease: EASE }}
+                            className="flex items-start gap-3 border-b-2 border-paper/20 py-3 text-[15px] leading-snug text-paper/85"
+                          >
+                            <span
+                              className={`grid h-6 min-w-6 shrink-0 place-items-center border-2 bg-ink font-mono text-[11px] font-extrabold text-paper ${
+                                n.flag === 'bad' ? 'border-danger' : 'border-safe'
+                              }`}
+                            >
+                              {n.n}
+                            </span>
+                            <span className={`mt-0.5 kicker shrink-0 text-[10px] ${n.flag === 'bad' ? 'text-danger' : 'text-safe'}`}>
+                              {n.flag === 'bad' ? t('Tehlike', 'Red flag') : t('Güven', 'Trust')}
+                            </span>
+                            <span>{t(n.note)}</span>
+                          </motion.li>
+                        ))}
+                      </ol>
+
+                      <button onClick={next} className="brut-btn mt-8 min-h-14 w-full text-lg">
+                        {idx < order.length - 1 ? t('Sonraki vaka →', 'Next case →') : t('Sonucu gör →', 'See result →')}
+                      </button>
+                    </div>
+                  )}
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="result"
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, clipPath: 'inset(0 0 100% 0)' }}
+                  animate={{ opacity: 1, clipPath: 'inset(0 0 0% 0)' }}
+                  transition={{ duration: 0.5, ease: EASE }}
+                  className="brut-card overflow-hidden"
+                >
+                  <div className={`${score >= 6 ? 'hazard' : 'hazard-red'} h-4`} aria-hidden="true" />
+                  <div className="px-6 py-10 text-center sm:px-10">
+                    <p className="kicker text-paper/60">{t('Sonuç', 'Result')}</p>
+                    <p className="display mt-4 text-[7rem] text-paper tabular-nums sm:text-[10rem]">
+                      {shown}
+                      <span className="text-paper/30">/{order.length}</span>
+                    </p>
+                    <motion.div
+                      initial={reduce ? false : { opacity: 0, scale: 2, rotate: -15 }}
+                      animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                      transition={{ delay: reduce ? 0 : 1.1, duration: 0.35, ease: EASE }}
+                      className="mt-2"
+                    >
+                      <span className={`stamp text-3xl sm:text-4xl ${resultTone}`}>{titleFor(score, t)}</span>
+                    </motion.div>
+                    <div className="mx-auto mt-8 max-w-md border-t-2 border-paper/30 pt-5">
+                      <p className="kicker text-paper/50">{weakness.label}</p>
+                      <p className="mt-2 text-lg leading-snug font-semibold text-paper">{weakness.value}</p>
+                    </div>
+                    <button onClick={restart} className="brut-btn mt-10 min-h-14 text-lg">
+                      ↻ {t('Tekrar dene', 'Try again')}
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
     </section>

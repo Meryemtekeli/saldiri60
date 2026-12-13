@@ -14,7 +14,10 @@ function useViewport() {
 }
 
 const ARC_LIFETIME = 4000
-const SAFE = '#3ef0b0'
+const SAFE = '#00d26a'
+const HAZARD = '#ffd400'
+// Saldırı yayları: kırmızı tonları ağırlıklı, bazıları uyarı sarısı
+const ATTACK_COLORS = ['#ff3b30', '#ff3b30', '#ff6a3d', HAZARD]
 
 // Her hikâye aşamasında kameranın nereye bakacağı: dünya bir "kamera operatörü" gibi hikâyeyi takip eder
 const CAMERA = {
@@ -36,7 +39,7 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
   const [rings, setRings] = useState([])
 
   const material = useMemo(
-    () => new THREE.MeshPhongMaterial({ color: '#0b0d24', emissive: '#120a2e', shininess: 8 }),
+    () => new THREE.MeshPhongMaterial({ color: '#111111', emissive: '#000000', shininess: 4 }),
     []
   )
 
@@ -68,6 +71,7 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
       if (p === 'after') return
       const focused = p !== 'hero'
       let attack = randomAttack()
+      attack = { ...attack, color: ATTACK_COLORS[Math.floor(Math.random() * ATTACK_COLORS.length)] }
       // Hikâye sırasında saldırıların çoğu Elazığ'a yönelir
       if (focused && Math.random() < 0.75) {
         attack = { ...attack, endLat: TARGET.lat, endLng: TARGET.lng, to: TARGET.name }
@@ -98,13 +102,13 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
       backgroundColor="rgba(0,0,0,0)"
       globeMaterial={material}
       showAtmosphere
-      atmosphereColor={phase === 'savunma' ? SAFE : '#8b5cf6'}
-      atmosphereAltitude={0.22}
+      atmosphereColor={phase === 'savunma' ? SAFE : HAZARD}
+      atmosphereAltitude={0.12}
       hexPolygonsData={countries}
       hexPolygonResolution={3}
       hexPolygonMargin={0.62}
       hexPolygonUseDots
-      hexPolygonColor={() => 'rgba(167, 139, 250, 0.55)'}
+      hexPolygonColor={() => 'rgba(242,239,230,0.35)'}
       arcsData={arcs}
       arcColor={(d) => ['rgba(255,255,255,0.25)', d.color]}
       arcStroke={0.9}
@@ -120,12 +124,12 @@ export default function AttackGlobe({ onAttack, phase = 'hero' }) {
       ringPropagationSpeed={3}
       ringRepeatPeriod={600}
       // 3D yazı fontu Türkçe karakter desteklemediği için hedef etiketi HTML olarak çizilir
-      htmlElementsData={[TARGET]}
+      htmlElementsData={phase === 'hero' ? [TARGET] : []}
       htmlElement={() => {
         const el = document.createElement('div')
-        el.innerHTML = `<div style="display:flex;align-items:center;gap:6px;transform:translate(-6px,-50%);pointer-events:none">
-          <span style="width:10px;height:10px;border-radius:9999px;background:${SAFE};box-shadow:0 0 12px ${SAFE}"></span>
-          <span style="font:600 12px 'JetBrains Mono',monospace;color:${SAFE};letter-spacing:.08em;text-shadow:0 0 8px #000">ELAZIĞ</span></div>`
+        el.innerHTML = `<div style="display:flex;align-items:center;gap:6px;transform:translate(-7px,-50%);pointer-events:none">
+          <span style="width:12px;height:12px;background:${HAZARD};border:2px solid #0a0a0a"></span>
+          <span style="font:800 12px 'JetBrains Mono',monospace;background:${HAZARD};color:#0a0a0a;padding:3px 7px;border:2px solid #0a0a0a;letter-spacing:.1em">ELAZIĞ</span></div>`
         return el
       }}
     />

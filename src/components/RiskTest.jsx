@@ -1,156 +1,215 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, animate, motion, useReducedMotion } from 'framer-motion'
+import { useLang } from '../lib/i18n'
+import { sfx } from '../lib/sound'
+
+const EASE = [0.2, 0.8, 0.2, 1]
 
 // Her seçenek 0 / 50 / 100 puan; toplam skor ortalamadır (0–100)
 const QUESTIONS = [
   {
     key: 'mfa',
-    area: 'Çok faktörlü doğrulama',
-    q: 'Kurumda e-posta ve kritik sistemlerde MFA (çok faktörlü doğrulama) kullanılıyor mu?',
+    area: { tr: 'Çok faktörlü doğrulama', en: 'Multi-factor authentication' },
+    q: {
+      tr: 'Kurumda e-posta ve kritik sistemlerde MFA (çok faktörlü doğrulama) kullanılıyor mu?',
+      en: 'Is MFA (multi-factor authentication) used for email and critical systems?',
+    },
     options: [
-      { t: 'Hayır, sadece parola', p: 0 },
-      { t: 'Bazı hesaplarda', p: 50 },
-      { t: 'Tüm hesaplarda zorunlu', p: 100 },
+      { t: { tr: 'Hayır, sadece parola', en: 'No, password only' }, p: 0 },
+      { t: { tr: 'Bazı hesaplarda', en: 'On some accounts' }, p: 50 },
+      { t: { tr: 'Tüm hesaplarda zorunlu', en: 'Required on all accounts' }, p: 100 },
     ],
-    tip: 'E-posta ve VPN başta olmak üzere tüm hesaplarda MFA’yı zorunlu yapın. Çalınan parola tek başına yetmez.',
+    tip: {
+      tr: 'E-posta ve VPN başta olmak üzere tüm hesaplarda MFA’yı zorunlu yapın. Çalınan parola tek başına yetmez.',
+      en: 'Enforce MFA on every account, starting with email and VPN. A stolen password alone is then not enough.',
+    },
   },
   {
     key: 'training',
-    area: 'Oltalama eğitimi',
-    q: 'Çalışanlar ne sıklıkla oltalama farkındalık eğitimi alıyor?',
+    area: { tr: 'Oltalama eğitimi', en: 'Phishing training' },
+    q: {
+      tr: 'Çalışanlar ne sıklıkla oltalama farkındalık eğitimi alıyor?',
+      en: 'How often do employees receive phishing awareness training?',
+    },
     options: [
-      { t: 'Hiç almadı', p: 0 },
-      { t: 'Yılda bir kez', p: 50 },
-      { t: 'Düzenli + simülasyon testleri', p: 100 },
+      { t: { tr: 'Hiç almadı', en: 'Never' }, p: 0 },
+      { t: { tr: 'Yılda bir kez', en: 'Once a year' }, p: 50 },
+      { t: { tr: 'Düzenli + simülasyon testleri', en: 'Regularly + simulation tests' }, p: 100 },
     ],
-    tip: 'Üç ayda bir kısa eğitim ve sahte oltalama simülasyonu yapın. Tıklama oranını ölçüp takip edin.',
+    tip: {
+      tr: 'Üç ayda bir kısa eğitim ve sahte oltalama simülasyonu yapın. Tıklama oranını ölçüp takip edin.',
+      en: 'Run short training and a simulated phishing test every quarter. Measure and track the click rate.',
+    },
   },
   {
     key: 'backup',
-    area: 'Yedekleme',
-    q: 'Yedekleriniz nasıl tutuluyor?',
+    area: { tr: 'Yedekleme', en: 'Backups' },
+    q: { tr: 'Yedekleriniz nasıl tutuluyor?', en: 'How are your backups kept?' },
     options: [
-      { t: 'Düzenli yedek yok', p: 0 },
-      { t: 'Var ama aynı ağda', p: 50 },
-      { t: 'Çevrimdışı ve geri dönüşü test edilmiş', p: 100 },
+      { t: { tr: 'Düzenli yedek yok', en: 'No regular backups' }, p: 0 },
+      { t: { tr: 'Var ama aynı ağda', en: 'Yes, but on the same network' }, p: 50 },
+      { t: { tr: 'Çevrimdışı ve geri dönüşü test edilmiş', en: 'Offline, with tested restores' }, p: 100 },
     ],
-    tip: '3-2-1 kuralı: 3 kopya, 2 farklı ortam, 1 tanesi çevrimdışı. Geri yüklemeyi ayda bir deneyin.',
+    tip: {
+      tr: '3-2-1 kuralı: 3 kopya, 2 farklı ortam, 1 tanesi çevrimdışı. Geri yüklemeyi ayda bir deneyin.',
+      en: 'The 3-2-1 rule: 3 copies, 2 different media, 1 offline. Test a restore once a month.',
+    },
   },
   {
     key: 'updates',
-    area: 'Yazılım güncellemeleri',
-    q: 'İşletim sistemi ve yazılım güncellemeleri ne zaman yapılıyor?',
+    area: { tr: 'Yazılım güncellemeleri', en: 'Software updates' },
+    q: {
+      tr: 'İşletim sistemi ve yazılım güncellemeleri ne zaman yapılıyor?',
+      en: 'When are operating system and software updates applied?',
+    },
     options: [
-      { t: 'Hatırlayınca', p: 0 },
-      { t: 'Ayda bir toplu', p: 50 },
-      { t: 'Otomatik, kritikler hemen', p: 100 },
+      { t: { tr: 'Hatırlayınca', en: 'When someone remembers' }, p: 0 },
+      { t: { tr: 'Ayda bir toplu', en: 'In a monthly batch' }, p: 50 },
+      { t: { tr: 'Otomatik, kritikler hemen', en: 'Automatically, critical ones immediately' }, p: 100 },
     ],
-    tip: 'Otomatik güncellemeyi açın. Kritik güvenlik yamaları için 48 saatlik bir hedef belirleyin.',
+    tip: {
+      tr: 'Otomatik güncellemeyi açın. Kritik güvenlik yamaları için 48 saatlik bir hedef belirleyin.',
+      en: 'Turn on automatic updates. Set a 48-hour target for critical security patches.',
+    },
   },
   {
     key: 'password',
-    area: 'Parola yönetimi',
-    q: 'Çalışanlar parolalarını nasıl yönetiyor?',
+    area: { tr: 'Parola yönetimi', en: 'Password management' },
+    q: { tr: 'Çalışanlar parolalarını nasıl yönetiyor?', en: 'How do employees manage their passwords?' },
     options: [
-      { t: 'Aynı parola her yerde', p: 0 },
-      { t: 'Tarayıcıya kaydediyor', p: 50 },
-      { t: 'Kurumsal parola yöneticisi', p: 100 },
+      { t: { tr: 'Aynı parola her yerde', en: 'Same password everywhere' }, p: 0 },
+      { t: { tr: 'Tarayıcıya kaydediyor', en: 'Saved in the browser' }, p: 50 },
+      { t: { tr: 'Kurumsal parola yöneticisi', en: 'Company password manager' }, p: 100 },
     ],
-    tip: 'Kurumsal bir parola yöneticisi kullanın. Her hesaba benzersiz, uzun parola üretilsin.',
+    tip: {
+      tr: 'Kurumsal bir parola yöneticisi kullanın. Her hesaba benzersiz, uzun parola üretilsin.',
+      en: 'Use a company password manager so every account gets a unique, long password.',
+    },
   },
   {
     key: 'report',
-    area: 'Bildirme kanalı',
-    q: 'Şüpheli bir e-posta gelince çalışan ne yapıyor?',
+    area: { tr: 'Bildirme kanalı', en: 'Reporting channel' },
+    q: {
+      tr: 'Şüpheli bir e-posta gelince çalışan ne yapıyor?',
+      en: 'What does an employee do with a suspicious email?',
+    },
     options: [
-      { t: 'Bilmiyor / siliyor', p: 0 },
-      { t: 'BT’ye mesaj atıyor', p: 50 },
-      { t: 'Tek tıkla “Bildir” butonu var', p: 100 },
+      { t: { tr: 'Bilmiyor / siliyor', en: "Doesn't know / deletes it" }, p: 0 },
+      { t: { tr: 'BT’ye mesaj atıyor', en: 'Messages IT' }, p: 50 },
+      { t: { tr: 'Tek tıkla “Bildir” butonu var', en: 'One-click “Report” button' }, p: 100 },
     ],
-    tip: 'E-posta istemcisine tek tıkla “Oltalama bildir” butonu ekleyin. Erken bildirim yayılmayı durdurur.',
+    tip: {
+      tr: 'E-posta istemcisine tek tıkla “Oltalama bildir” butonu ekleyin. Erken bildirim yayılmayı durdurur.',
+      en: 'Add a one-click “Report phishing” button to the email client. Early reports stop the spread.',
+    },
   },
 ]
 
+const LEVELS = {
+  critical: { tr: 'Kritik', en: 'Critical', color: '#ff3b30', cls: 'text-danger' },
+  medium: { tr: 'Orta', en: 'Medium', color: '#ffd400', cls: 'text-ink' },
+  strong: { tr: 'Güçlü', en: 'Strong', color: '#00d26a', cls: 'text-safe' },
+}
 function levelOf(score) {
-  if (score < 40) return { label: 'Kritik', color: '#ff4d6d' }
-  if (score < 70) return { label: 'Orta', color: '#f59e0b' }
-  return { label: 'Güçlü', color: '#3ef0b0' }
+  if (score < 40) return LEVELS.critical
+  if (score < 70) return LEVELS.medium
+  return LEVELS.strong
 }
 
-function drawShareCard(score, level) {
+function drawShareCard(score, level, lang) {
+  const en = lang === 'en'
   const S = 1080
   const c = document.createElement('canvas')
   c.width = S
   c.height = S
   const ctx = c.getContext('2d')
+  const DISPLAY = '"Archivo", "Arial Narrow", sans-serif'
+  const MONO = '"JetBrains Mono", monospace'
 
-  // Arka plan + mor parıltı
-  ctx.fillStyle = '#05060f'
-  ctx.fillRect(0, 0, S, S)
-  const glow = ctx.createRadialGradient(S * 0.75, S * 0.2, 0, S * 0.75, S * 0.2, S * 0.8)
-  glow.addColorStop(0, 'rgba(139,92,246,0.55)')
-  glow.addColorStop(1, 'rgba(5,6,15,0)')
-  ctx.fillStyle = glow
+  ctx.fillStyle = '#0a0a0a'
   ctx.fillRect(0, 0, S, S)
 
-  // Nokta ızgarası
-  ctx.fillStyle = 'rgba(167,139,250,0.12)'
-  for (let x = 40; x < S; x += 40) for (let y = 40; y < S; y += 40) ctx.fillRect(x, y, 2, 2)
+  // Üst ve alt çapraz uyarı şeritleri
+  const stripe = (y, h) => {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, y, S, h)
+    ctx.clip()
+    ctx.fillStyle = '#ffd400'
+    ctx.fillRect(0, y, S, h)
+    ctx.fillStyle = '#0a0a0a'
+    for (let x = -h; x < S + h; x += 64) {
+      ctx.beginPath()
+      ctx.moveTo(x, y + h)
+      ctx.lineTo(x + 32, y + h)
+      ctx.lineTo(x + 32 + h, y)
+      ctx.lineTo(x + h, y)
+      ctx.closePath()
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+  stripe(0, 70)
+  stripe(S - 70, 70)
 
   ctx.textBaseline = 'alphabetic'
-  ctx.fillStyle = '#ff4d6d'
-  ctx.font = '600 28px "JetBrains Mono", monospace'
-  ctx.fillText('● SİBER DİRENÇ KARTI', 80, 130)
+  ctx.textAlign = 'left'
+  ctx.fillStyle = '#ffd400'
+  ctx.font = `800 30px ${MONO}`
+  ctx.fillText(en ? 'CYBER RESILIENCE CARD' : 'SİBER DİRENÇ KARTI', 80, 160)
 
-  const title = ctx.createLinearGradient(80, 0, 700, 0)
-  title.addColorStop(0, '#ffffff')
-  title.addColorStop(1, '#c4b5fd')
-  ctx.fillStyle = title
-  ctx.font = '700 72px "Space Grotesk", sans-serif'
-  ctx.fillText('Bir Saldırının', 80, 230)
-  const accent = ctx.createLinearGradient(80, 0, 600, 0)
-  accent.addColorStop(0, '#8b5cf6')
-  accent.addColorStop(1, '#ff4d6d')
-  ctx.fillStyle = accent
-  ctx.fillText('60 Saniyesi', 80, 310)
+  // Dev dar kalın başlık
+  ctx.fillStyle = '#f2efe6'
+  ctx.font = `900 160px ${DISPLAY}`
+  const word = en ? 'ATTACK' : 'SALDIRI'
+  ctx.fillText(word, 72, 330)
+  ctx.fillStyle = '#ffd400'
+  ctx.fillText('/60', 72 + ctx.measureText(word).width + 8, 330)
 
-  // Skor halkası
-  const cx = S / 2
-  const cy = 640
-  const r = 190
-  ctx.lineWidth = 26
-  ctx.strokeStyle = 'rgba(255,255,255,0.08)'
-  ctx.beginPath()
-  ctx.arc(cx, cy, r, 0, Math.PI * 2)
-  ctx.stroke()
+  // Skor kutusu
+  ctx.strokeStyle = '#f2efe6'
+  ctx.lineWidth = 6
+  ctx.strokeRect(80, 400, S - 160, 400)
+  ctx.fillStyle = '#ffd400'
+  ctx.fillRect(96, 416, 24, 24)
+
+  ctx.fillStyle = '#ffd400'
+  ctx.font = `900 300px ${DISPLAY}`
+  ctx.fillText(String(score), 120, 700)
+  ctx.fillStyle = '#f2efe6'
+  ctx.font = `800 36px ${MONO}`
+  ctx.fillText('/100', 120 + ctx.measureText(String(score)).width + 0, 700)
+
+  // Seviye damgası
+  ctx.save()
+  ctx.translate(760, 600)
+  ctx.rotate(-0.08)
   ctx.strokeStyle = level.color
-  ctx.lineCap = 'round'
-  ctx.beginPath()
-  ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * score) / 100)
-  ctx.stroke()
-
-  ctx.textAlign = 'center'
-  ctx.fillStyle = '#ffffff'
-  ctx.font = '700 150px "Space Grotesk", sans-serif'
-  ctx.fillText(String(score), cx, cy + 45)
   ctx.fillStyle = level.color
-  ctx.font = '600 40px "JetBrains Mono", monospace'
-  ctx.fillText(level.label.toLocaleUpperCase('tr-TR'), cx, cy + 110)
+  ctx.lineWidth = 8
+  ctx.font = `900 72px ${DISPLAY}`
+  const lbl = (en ? level.en : level.tr).toLocaleUpperCase(en ? 'en-US' : 'tr-TR')
+  const lw = ctx.measureText(lbl).width
+  ctx.strokeRect(-lw / 2 - 24, -70, lw + 48, 100)
+  ctx.textAlign = 'center'
+  ctx.fillText(lbl, 0, 8)
+  ctx.restore()
 
-  ctx.fillStyle = 'rgba(203,213,225,0.7)'
-  ctx.font = '400 26px "JetBrains Mono", monospace'
-  ctx.fillText(new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), cx, 960)
-  ctx.fillText('Kurumun ne kadar güvende? · Testi sen de çöz', cx, 1005)
+  // Alt bilgi
+  ctx.textAlign = 'left'
+  ctx.fillStyle = 'rgba(242,239,230,0.7)'
+  ctx.font = `600 28px ${MONO}`
+  ctx.fillText(new Date().toLocaleDateString(en ? 'en-US' : 'tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }), 80, 880)
+  ctx.fillText(en ? 'How secure is your organization? Take the test.' : 'Kurumun ne kadar güvende? Testi sen de çöz.', 80, 930)
 
   const a = document.createElement('a')
   a.href = c.toDataURL('image/png')
-  a.download = 'siber-direnc.png'
+  a.download = en ? 'cyber-resilience.png' : 'siber-direnc.png'
   a.click()
 }
 
-function ScoreRing({ score, color, reduce }) {
-  const R = 80
-  const C = 2 * Math.PI * R
+// Büyük yatay ölçek: bölgeli şerit + ilerleyen ibre + dev skor
+function ScoreScale({ score, level, reduce, t }) {
   const [shown, setShown] = useState(reduce ? score : 0)
 
   useEffect(() => {
@@ -158,36 +217,50 @@ function ScoreRing({ score, color, reduce }) {
       setShown(score)
       return
     }
-    const controls = animate(0, score, { duration: 1.4, ease: 'easeOut', onUpdate: (v) => setShown(Math.round(v)) })
+    const controls = animate(0, score, { duration: 1.4, ease: EASE, onUpdate: (v) => setShown(Math.round(v)) })
     return () => controls.stop()
   }, [score, reduce])
 
   return (
-    <div className="relative mx-auto h-52 w-52">
-      <svg viewBox="0 0 200 200" className="h-full w-full -rotate-90">
-        <circle cx="100" cy="100" r={R} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="14" />
-        <motion.circle
-          cx="100"
-          cy="100"
-          r={R}
-          fill="none"
-          stroke={color}
-          strokeWidth="14"
-          strokeLinecap="round"
-          strokeDasharray={C}
-          initial={{ strokeDashoffset: reduce ? C - (C * score) / 100 : C }}
-          animate={{ strokeDashoffset: C - (C * score) / 100 }}
-          transition={{ duration: reduce ? 0 : 1.4, ease: 'easeOut' }}
-        />
-      </svg>
-      <div className="absolute inset-0 grid place-items-center">
-        <span className="font-display text-6xl font-bold tabular-nums text-white">{shown}</span>
+    <div>
+      <div className="flex items-end justify-between gap-4">
+        <p className="display text-[6.5rem] leading-none tabular-nums text-ink md:text-[10rem]">
+          {shown}
+          <span className="font-mono text-2xl font-extrabold tracking-normal text-ink/50 md:text-3xl">/100</span>
+        </p>
+        <p className={`stamp mb-4 text-2xl md:text-4xl ${level.cls}`} style={level === LEVELS.medium ? { background: '#ffd400' } : undefined}>
+          {t(level)}
+        </p>
+      </div>
+      <div className="relative mt-6 pb-8">
+        {/* İbre */}
+        <motion.div
+          aria-hidden="true"
+          className="absolute -top-5 z-10 -translate-x-1/2"
+          initial={{ left: reduce ? `${score}%` : '0%' }}
+          animate={{ left: `${score}%` }}
+          transition={{ duration: reduce ? 0 : 1.4, ease: EASE }}
+        >
+          <div className="h-0 w-0 border-x-[10px] border-t-[14px] border-x-transparent border-t-ink" />
+          <div className="mx-auto h-14 w-[3px] bg-ink" />
+        </motion.div>
+        <div className="grid h-10 grid-cols-[40fr_30fr_30fr] border-2 border-ink" role="img" aria-label={`${score}/100`}>
+          <div className="hazard-red border-r-2 border-ink" />
+          <div className="border-r-2 border-ink bg-hazard" />
+          <div className="bg-safe" />
+        </div>
+        <div className="mt-2 grid grid-cols-[40fr_30fr_30fr] font-mono text-[11px] font-semibold uppercase tracking-[0.15em] text-ink/70">
+          <span>0 · {t(LEVELS.critical)}</span>
+          <span>40 · {t(LEVELS.medium)}</span>
+          <span>70 · {t(LEVELS.strong)}</span>
+        </div>
       </div>
     </div>
   )
 }
 
 export default function RiskTest() {
+  const { t, lang } = useLang()
   const reduce = useReducedMotion()
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState(1)
@@ -199,6 +272,7 @@ export default function RiskTest() {
       if (done) return
       const opt = QUESTIONS[step].options[idx]
       if (!opt) return
+      sfx.click()
       setDir(1)
       setAnswers((a) => {
         const next = [...a]
@@ -212,11 +286,13 @@ export default function RiskTest() {
 
   const back = () => {
     if (step === 0) return
+    sfx.click()
     setDir(-1)
     setStep((s) => s - 1)
   }
 
   const restart = () => {
+    sfx.click()
     setDir(-1)
     setAnswers([])
     setStep(0)
@@ -251,39 +327,65 @@ export default function RiskTest() {
         .slice(0, 2)
     : []
 
+  // Sonuç ekranı açılınca sonuca göre ses
+  useEffect(() => {
+    if (!done) return
+    if (score >= 70) sfx.success()
+    else if (score < 40) sfx.alarm()
+    else sfx.correct()
+  }, [done, score])
+
   const variants = {
     enter: (d) => ({ opacity: 0, x: reduce ? 0 : d * 60 }),
     center: { opacity: 1, x: 0 },
     exit: (d) => ({ opacity: 0, x: reduce ? 0 : d * -60 }),
   }
 
-  const progress = Math.min(step, QUESTIONS.length) / QUESTIONS.length
+  const current = Math.min(step, QUESTIONS.length)
 
   return (
-    <section id="test" className="relative px-6 py-24">
-      <div className="mx-auto max-w-3xl">
-        <p className="font-mono text-xs tracking-[0.2em] text-slate-500">06 — KURUMUN NE KADAR GÜVENDE?</p>
-        <h2 className="mt-3 font-display text-4xl font-bold text-white md:text-5xl">Siber direncini ölç</h2>
-        <p className="mt-3 max-w-xl text-slate-400">
-          Az önce izlediğin saldırı senin kurumunda olsaydı ne olurdu? 6 soru, 1 dakika.
-        </p>
-
-        <div className="mt-8 rounded-2xl border border-white/10 bg-panel p-6 md:p-8">
-          {/* İlerleme */}
-          <div className="mb-6 flex items-center gap-4">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-              <motion.div
-                className="h-full rounded-full bg-gradient-to-r from-violet to-danger"
-                animate={{ width: `${progress * 100}%` }}
-                transition={{ duration: reduce ? 0 : 0.4 }}
-              />
+    <section id="test" className="paper relative">
+      <div className="hazard-thin h-3 w-full" aria-hidden="true" />
+      <div className="mx-auto max-w-7xl px-6 py-20 md:px-10 md:py-28">
+        <div className="grid gap-8 md:grid-cols-12 md:items-end">
+          <div className="md:col-span-8">
+            <div className="flex items-end gap-5">
+              <span aria-hidden="true" className="display text-[7rem] leading-none text-ink md:text-[11rem]">06</span>
+              <p className="kicker mb-4 text-ink/70">{t('Test · 6 soru · 1 dakika', 'Test · 6 questions · 1 minute')}</p>
             </div>
-            <span className="font-mono text-xs tabular-nums text-slate-400">
-              {Math.min(step + (done ? 0 : 1), QUESTIONS.length)}/{QUESTIONS.length}
+            <h2 className="display mt-2 text-5xl text-ink sm:text-6xl md:text-8xl">
+              {t('Kurumun ne kadar', 'How secure is')}
+              <br />
+              <span className="bg-ink px-2 text-hazard">{t('güvende?', 'your org?')}</span>
+            </h2>
+          </div>
+          <p className="max-w-prose text-lg leading-snug text-ink/70 md:col-span-4">
+            {t(
+              'Az önce izlediğin saldırı senin kurumunda olsaydı ne olurdu? Dürüst cevapla, skorunu ve önceliklerini gör.',
+              'What if the attack you just watched hit your organization? Answer honestly to see your score and priorities.'
+            )}
+          </p>
+        </div>
+
+        <div className="brut-card-paper mx-auto mt-12 max-w-4xl p-5 md:p-10">
+          {/* İlerleme: 6 kare */}
+          <div className="mb-8 flex items-center gap-4">
+            <div className="flex flex-1 gap-1.5" aria-hidden="true">
+              {QUESTIONS.map((q, i) => (
+                <span
+                  key={q.key}
+                  className={`h-4 flex-1 border-2 border-ink transition-colors ${
+                    i < current ? 'bg-ink' : i === current && !done ? 'bg-hazard' : 'bg-transparent'
+                  }`}
+                />
+              ))}
+            </div>
+            <span className="font-mono text-sm font-extrabold tabular-nums text-ink">
+              {String(Math.min(step + (done ? 0 : 1), QUESTIONS.length)).padStart(2, '0')}/{String(QUESTIONS.length).padStart(2, '0')}
             </span>
           </div>
 
-          <div className="relative min-h-[320px] overflow-hidden">
+          <div className="relative min-h-[360px] overflow-hidden">
             <AnimatePresence mode="wait" custom={dir} initial={false}>
               {!done ? (
                 <motion.div
@@ -293,39 +395,39 @@ export default function RiskTest() {
                   initial="enter"
                   animate="center"
                   exit="exit"
-                  transition={{ duration: reduce ? 0 : 0.3, ease: 'easeOut' }}
+                  transition={{ duration: reduce ? 0 : 0.35, ease: EASE }}
                 >
-                  <p className="font-mono text-xs tracking-[0.15em] text-violet">
-                    {QUESTIONS[step].area.toLocaleUpperCase('tr-TR')}
-                  </p>
-                  <h3 className="mt-2 font-display text-xl font-semibold text-white md:text-2xl">{QUESTIONS[step].q}</h3>
-                  <div className="mt-6 grid gap-3">
+                  <p className="kicker text-ink/60">{t(QUESTIONS[step].area)}</p>
+                  <h3 className="mt-3 text-2xl font-extrabold leading-tight text-ink md:text-3xl">{t(QUESTIONS[step].q)}</h3>
+                  <div className="mt-7 grid gap-3">
                     {QUESTIONS[step].options.map((o, i) => (
                       <button
-                        key={o.t}
+                        key={o.t.tr}
                         type="button"
                         onClick={() => choose(i)}
-                        className={`group flex items-center gap-4 rounded-xl border px-4 py-3 text-left transition-colors hover:border-violet/60 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-violet ${
-                          answers[step] === o.p ? 'border-violet/60 bg-white/5' : 'border-white/10'
+                        className={`group flex min-h-14 w-full items-stretch border-2 border-ink text-left transition-colors hover:bg-ink hover:text-paper focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-hazard ${
+                          answers[step] === o.p ? 'bg-ink text-paper' : 'bg-transparent text-ink'
                         }`}
                       >
-                        <kbd className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-white/15 font-mono text-xs text-slate-400 group-hover:text-white">
+                        <span className="grid w-14 shrink-0 place-items-center border-r-2 border-ink bg-hazard font-mono text-2xl font-extrabold text-ink">
                           {i + 1}
-                        </kbd>
-                        <span className="text-slate-200">{o.t}</span>
+                        </span>
+                        <span className="flex items-center px-4 py-3 text-lg font-semibold">{t(o.t)}</span>
                       </button>
                     ))}
                   </div>
-                  <div className="mt-5 flex items-center justify-between">
+                  <div className="mt-6 flex items-center justify-between">
                     <button
                       type="button"
                       onClick={back}
                       disabled={step === 0}
-                      className="font-mono text-xs text-slate-500 hover:text-slate-300 disabled:opacity-30"
+                      className="min-h-11 font-mono text-sm font-semibold uppercase tracking-[0.15em] text-ink/70 hover:text-ink disabled:opacity-30"
                     >
-                      ← Geri
+                      ← {t('Geri', 'Back')}
                     </button>
-                    <span className="hidden font-mono text-[11px] text-slate-600 sm:inline">Klavye: 1 · 2 · 3</span>
+                    <span className="hidden font-mono text-xs uppercase tracking-[0.15em] text-ink/50 sm:inline">
+                      {t('Klavye', 'Keyboard')}: 1 · 2 · 3
+                    </span>
                   </div>
                 </motion.div>
               ) : (
@@ -336,48 +438,51 @@ export default function RiskTest() {
                   initial="enter"
                   animate="center"
                   exit="exit"
-                  transition={{ duration: reduce ? 0 : 0.35 }}
-                  className="text-center"
+                  transition={{ duration: reduce ? 0 : 0.4, ease: EASE }}
                 >
-                  <ScoreRing score={score} color={level.color} reduce={reduce} />
-                  <p className="mt-4 font-mono text-sm tracking-[0.2em]" style={{ color: level.color }}>
-                    SEVİYE: {level.label.toLocaleUpperCase('tr-TR')}
-                  </p>
+                  <p className="kicker text-ink/60">{t('Siber direnç skorun', 'Your cyber resilience score')}</p>
+                  <ScoreScale score={score} level={level} reduce={reduce} t={t} />
 
                   {weakest.length > 0 ? (
-                    <div className="mt-8 grid gap-4 text-left md:grid-cols-2">
+                    <div className="mt-6 grid gap-5 md:grid-cols-2">
                       {weakest.map((w, i) => (
                         <motion.div
                           key={w.key}
-                          initial={{ opacity: 0, y: reduce ? 0 : 16 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: reduce ? 0 : 0.8 + i * 0.15 }}
-                          className="rounded-2xl border border-white/10 bg-ink/60 p-5"
+                          initial={reduce ? { opacity: 0 } : { opacity: 0, clipPath: 'inset(0 100% 0 0)' }}
+                          animate={reduce ? { opacity: 1 } : { opacity: 1, clipPath: 'inset(0 0% 0 0)' }}
+                          transition={{ delay: reduce ? 0 : 0.9 + i * 0.15, duration: 0.5, ease: EASE }}
+                          className="flex border-2 border-ink bg-paper"
                         >
-                          <p className="font-mono text-[11px] tracking-[0.15em] text-danger">ÖNCELİK {i + 1}</p>
-                          <h4 className="mt-1 font-display text-lg font-semibold text-white">{w.area}</h4>
-                          <p className="mt-2 text-sm text-slate-400">{w.tip}</p>
+                          <span className="display grid w-16 shrink-0 place-items-center border-r-2 border-ink bg-ink text-5xl text-hazard">
+                            {i + 1}
+                          </span>
+                          <div className="p-4">
+                            <p className="kicker text-danger">{t('Öncelik', 'Priority')} {i + 1}</p>
+                            <h4 className="mt-1 text-xl font-extrabold text-ink">{t(w.area)}</h4>
+                            <p className="mt-2 leading-snug text-ink/70">{t(w.tip)}</p>
+                          </div>
                         </motion.div>
                       ))}
                     </div>
                   ) : (
-                    <p className="mt-6 text-slate-300">Tüm alanlarda güçlüsün. Bu seviyeyi korumak için düzenli test etmeyi unutma.</p>
+                    <p className="mt-6 text-lg font-semibold text-ink">
+                      {t(
+                        'Tüm alanlarda güçlüsün. Bu seviyeyi korumak için düzenli test etmeyi unutma.',
+                        "You're strong in every area. Keep testing regularly to stay there."
+                      )}
+                    </p>
                   )}
 
-                  <div className="mt-8 flex flex-wrap justify-center gap-3">
+                  <div className="mt-8 flex flex-wrap gap-4">
                     <button
                       type="button"
-                      onClick={() => drawShareCard(score, level)}
-                      className="rounded-full bg-gradient-to-r from-violet to-danger px-6 py-3 font-display font-semibold text-white transition-transform hover:scale-[1.03]"
+                      onClick={() => { sfx.click(); drawShareCard(score, level, lang) }}
+                      className="brut-btn min-h-11 text-lg !shadow-[5px_5px_0_#0a0a0a]"
                     >
-                      Kartı indir
+                      ↓ {t('Kartı indir', 'Download card')}
                     </button>
-                    <button
-                      type="button"
-                      onClick={restart}
-                      className="rounded-full border border-white/15 px-6 py-3 font-display font-semibold text-slate-200 hover:bg-white/5"
-                    >
-                      Tekrar başla
+                    <button type="button" onClick={restart} className="brut-btn-ghost min-h-11 text-lg text-ink hover:!bg-ink hover:!text-paper">
+                      ↻ {t('Tekrar başla', 'Start over')}
                     </button>
                   </div>
                 </motion.div>
