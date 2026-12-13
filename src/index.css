@@ -253,3 +253,9 @@ body {
 #parola .panel, #oyun .panel { background: linear-gradient(160deg, rgba(60,10,40,.88), rgba(18,20,64,.92) 60%) !important; }
 #parola p, #parola li, #oyun p { color: #ffffff; }
 @media (prefers-reduced-motion: reduce) { #oltalama, #oyun, #parola { animation: none !important; } }
+
+/* Oyun alanı: Elazığ haritası arka plan (canvas koyu zemini screen ile şeffaflaşır) */
+#oyun div:has(> canvas) {
+  background: url("/img/elazig-map.jpg") center / cover no-repeat, #070d1f;
+}
+#oyun canvas { mix-blend-mode: screen; }
