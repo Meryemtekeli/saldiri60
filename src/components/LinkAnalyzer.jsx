@@ -19,7 +19,7 @@ const W = {
   brandMismatch: 1.8,
   manySubdomains: 0.6,
   badTld: 1.1,
-  lookalike: 1.7,
+  lookalike: 2.6,
   shortener: 1.2,
   atSign: 1.3,
   longUrl: 0.5,
@@ -61,8 +61,8 @@ const NAMES = {
   personalGreeting: { tr: 'Kişisel hitap', en: 'Personal greeting' },
 }
 
-const BRANDS = ['novabank', 'kargonet', 'streambox', 'clouddepo', 'marketplus', 'paypal', 'google', 'apple', 'microsoft', 'amazon', 'netflix', 'instagram', 'facebook', 'whatsapp', 'garanti', 'akbank', 'ziraat', 'turkcell', 'trendyol', 'hepsiburada', 'edevlet', 'github']
-const TRUSTED = ['novabank.com.tr', 'kargonet.com.tr', 'streambox.com', 'clouddepo.com', 'marketplus.com.tr', 'google.com', 'github.com', 'amazon.com', 'aws.amazon.com', 'microsoft.com', 'apple.com', 'paypal.com', 'turkiye.gov.tr']
+const BRANDS = ['youtube', 'linkedin', 'yapikredi', 'isbank', 'kargonet', 'streambox', 'clouddepo', 'marketplus', 'paypal', 'google', 'apple', 'microsoft', 'amazon', 'netflix', 'instagram', 'facebook', 'whatsapp', 'garanti', 'akbank', 'ziraat', 'turkcell', 'trendyol', 'hepsiburada', 'edevlet', 'github']
+const TRUSTED = ['novabank.com.tr', 'kargonet.com.tr', 'streambox.com', 'clouddepo.com', 'marketplus.com.tr', 'google.com', 'google.com.tr', 'github.com', 'amazon.com', 'amazon.com.tr', 'aws.amazon.com', 'microsoft.com', 'apple.com', 'paypal.com', 'turkiye.gov.tr', 'whatsapp.com', 'instagram.com', 'facebook.com', 'netflix.com', 'youtube.com', 'linkedin.com', 'x.com', 'twitter.com', 'trendyol.com', 'hepsiburada.com', 'turkcell.com.tr', 'ziraatbank.com.tr', 'garantibbva.com.tr', 'akbank.com', 'yapikredi.com.tr', 'isbank.com.tr', 'wikipedia.org']
 const TRUSTED_SUFFIX = ['.gov.tr', '.edu.tr']
 const BAD_TLDS = ['xyz', 'top', 'zip', 'click', 'ru', 'tk', 'ml', 'ga', 'cf', 'gq', 'work', 'support', 'loan', 'cam', 'rest', 'mov', 'icu', 'buzz']
 const SHORTENERS = ['bit.ly', 'kisa.lnk', 'tinyurl.com', 't.co', 'goo.gl', 'is.gd', 'cutt.ly', 'ow.ly', 'rebrand.ly', 'kisa.link']
@@ -402,9 +402,9 @@ export default function LinkAnalyzer() {
           <div className="min-w-0 md:col-span-5">
             <div className="panel hud min-h-[22rem] p-6">
               <p className="kicker">{t('MODEL ÇIKTISI', 'MODEL OUTPUT')}</p>
-              <AnimatePresence mode="wait">
+              <>
                 {!result || result.empty ? (
-                  <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-10 text-center">
+                  <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-10 text-center">
                     <div className="mx-auto h-20 w-20 rounded-full border border-gold/40 shadow-[0_0_40px_-10px_rgba(255,217,102,.5)]">
                       <div className="h-full w-full animate-pulse rounded-full border border-dashed border-gold/40" />
                     </div>
@@ -412,7 +412,7 @@ export default function LinkAnalyzer() {
                     <p className="mt-2 text-sm text-paper/60">{t('Bir örneğe tıkla ya da kendi linkini yaz.', 'Tap an example or type your own link.')}</p>
                   </motion.div>
                 ) : (
-                  <motion.div key="res" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease }}>
+                  <motion.div key={"res-" + (result.rf != null ? "pg" : "r")} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease }}>
                     <div className="mt-4 flex items-end justify-between gap-4">
                       <div>
                         <p className="font-mono text-[10px] tracking-[0.2em] text-mute uppercase">{t('Oltalama olasılığı', 'Phishing probability')}</p>
@@ -522,7 +522,7 @@ export default function LinkAnalyzer() {
                     </div>
                   </motion.div>
                 )}
-              </AnimatePresence>
+              </>
             </div>
             <p className="mt-4 font-mono text-[10px] leading-relaxed text-mute">
               {t(
