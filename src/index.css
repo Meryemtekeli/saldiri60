@@ -199,3 +199,20 @@ body {
 .section-alt, .paper { background: linear-gradient(180deg, rgba(150,10,50,.45) 0%, rgba(90,20,90,.40) 50%, rgba(25,30,90,.55) 100%) !important; }
 .vignette { background: radial-gradient(ellipse at 60% 45%, transparent 55%, rgba(10,12,40,.45) 100%) !important; }
 .film-grain { opacity: .035 !important; }
+
+/* v2.5 okunabilirlik: hikâye ve deste bölümleri */
+#kesif .panel, #oltalama .panel, #sizma .panel, #savunma .panel, #lab .panel {
+  background: linear-gradient(160deg, rgba(70,10,35,.92), rgba(14,18,56,.96) 55%) !important;
+  border-color: rgba(255,217,102,.55) !important;
+}
+#kesif p, #oltalama p, #sizma p, #savunma p, #lab p, #oltalama li, #lab li, #savunma li, #sizma li { color: #ffffff; }
+#oltalama .panel *, #lab .panel * { text-shadow: none; }
+#oltalama li, #lab li { font-size: 1.02rem; line-height: 1.55; }
+/* numaralı işaret rozetleri: dolu bordo, beyaz rakam */
+#oltalama [class*="rounded-full"][class*="border"], #lab [class*="rounded-full"][class*="border"] {
+  background: #b0103a !important; border-color: #ff4d6d !important; color: #fff !important;
+  box-shadow: 0 0 12px rgba(224,32,79,.7); font-weight: 700;
+}
+/* işaretli parçaların alt çizgisi daha kalın */
+#oltalama [class*="decoration"], #lab [class*="decoration"] { text-decoration-thickness: 2px; }
+.kicker { color: #ffd966 !important; }

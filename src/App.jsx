@@ -125,7 +125,7 @@ export default function App() {
         {/* Hikâye sırasında metin okunabilsin diye dünyayı karart */}
         <motion.div
           className="pointer-events-none absolute inset-0 bg-ink"
-          animate={{ opacity: phase === 'hero' ? 0 : phase === 'after' ? 0.92 : 0.6 }}
+          animate={{ opacity: phase === 'hero' ? 0 : phase === 'after' ? 0.92 : 0.82 }}
           transition={{ duration: 0.8 }}
         />
       </div>
