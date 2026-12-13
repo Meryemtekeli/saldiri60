@@ -7,7 +7,6 @@ const AttackGlobe = lazy(() => import('./components/AttackGlobe'))
 import StoryTimer from './components/StoryTimer'
 import Stage01Recon from './components/stages/Stage01Recon'
 import Stage02Phishing from './components/stages/Stage02Phishing'
-import PhishingLab from './components/stages/PhishingLab'
 import Stage03Breach from './components/stages/Stage03Breach'
 import Stage04Defense from './components/stages/Stage04Defense'
 import DefenseGame from './components/DefenseGame'
@@ -199,7 +198,6 @@ export default function App() {
       <div ref={storyRef} className="relative z-10">
         <Stage01Recon />
         <Stage02Phishing />
-        <PhishingLab />
         <Stage03Breach />
         <Stage04Defense />
       </div>

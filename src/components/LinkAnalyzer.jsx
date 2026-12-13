@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { extractFeatures, rfPredict, lrExplain, loadModel, FEATURE_LABELS } from '../lib/phishguard'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useLang } from '../lib/i18n'
 import { sfx } from '../lib/sound'
@@ -32,9 +33,13 @@ const W = {
   genericGreeting: 0.6,
   safeNotice: -1.4,
   personalGreeting: -0.7,
+  nonAscii: 2.4,
+  badTldFormat: 1.6,
 }
 
 const NAMES = {
+  nonAscii: { tr: 'Homoglif / ASCII dışı harf', en: 'Homoglyph / non-ASCII letter' },
+  badTldFormat: { tr: 'Geçersiz uzantı biçimi', en: 'Invalid TLD format' },
   noHttps: { tr: 'HTTPS yok', en: 'No HTTPS' },
   ipHost: { tr: 'IP adresi ile bağlantı', en: 'Raw IP host' },
   brandMismatch: { tr: 'Marka adı ≠ kök alan adı', en: 'Brand ≠ root domain' },
@@ -132,6 +137,9 @@ function urlFeatures(u) {
   if (u.hadAt) f.push({ k: 'atSign', part: 'root' })
   if (u.raw.length > 75) f.push({ k: 'longUrl', part: 'path' })
   if (u.host.includes('xn--')) f.push({ k: 'punycode', part: 'root' })
+  // Homoglif: alan adında ASCII dışı harf (ör. 'conı', 'pаypal' Kiril 'а')
+  if (/[^\x00-\x7F]/.test(u.host)) f.push({ k: 'nonAscii', part: 'root' })
+  if (!u.isIp && u.tld && !/^[a-z]{2,24}$/.test(u.tld)) f.push({ k: 'badTldFormat', part: 'root' })
   if ((u.host.match(/-/g) || []).length >= 2) f.push({ k: 'manyHyphens', part: 'root' })
   const lowerAll = (u.host + u.path).toLowerCase()
   if (!trusted && KEYWORDS.some((w) => lowerAll.includes(w))) f.push({ k: 'keywords', part: 'path' })
@@ -267,7 +275,22 @@ export default function LinkAnalyzer() {
     return () => clearTimeout(id)
   }, [input])
 
-  const result = useMemo(() => analyze(debounced, mode), [debounced, mode])
+  const [pg, setPg] = useState(null)
+  useEffect(() => { loadModel().then(setPg).catch(() => setPg(null)) }, [])
+
+  const result = useMemo(() => {
+    const r = analyze(debounced, mode)
+    if (!r || r.empty) return r
+    // Meryem'in PhishGuard AI modeli: linkin kendisi ya da metindeki ilk link
+    const target = mode === 'url' ? debounced.trim().split(/\s+/)[0] : r.url?.raw
+    if (!pg || !target) return { ...r, rule: r.p }
+    const x = extractFeatures(target).vector
+    const rf = rfPredict(pg, x)
+    const ex = lrExplain(pg, x)
+    const p = 0.6 * r.p + 0.4 * rf
+    const cls = p >= 0.65 ? 'phish' : p >= 0.35 ? 'suspicious' : 'safe'
+    return { ...r, rule: r.p, rf, ex, p, cls }
+  }, [debounced, mode, pg])
 
   // Ses: sadece sınıf değiştiğinde
   useEffect(() => {
@@ -423,6 +446,40 @@ export default function LinkAnalyzer() {
                       <span className="absolute right-0">100</span>
                     </div>
 
+                    {/* İki modelin dökümü: kural katmanı + PhishGuard AI (Random Forest) */}
+                    {result.rf != null && (
+                      <div className="mt-6 border-t border-line pt-4">
+                        <p className="font-mono text-[10px] tracking-[0.2em] text-mute uppercase">{t('Topluluk kararı', 'Ensemble decision')}</p>
+                        {[
+                          { k: 'rule', label: t('Kural katmanı (19 sinyal)', 'Rule layer (19 signals)'), v: result.rule, w: '×0.6' },
+                          { k: 'rf', label: t('PhishGuard AI · Random Forest', 'PhishGuard AI · Random Forest'), v: result.rf, w: '×0.4' },
+                        ].map((m) => (
+                          <div key={m.k} className="mt-2">
+                            <div className="flex justify-between font-mono text-[11px]">
+                              <span className={m.k === 'rf' ? 'text-gold-2' : 'text-paper/85'}>{m.label}</span>
+                              <span className="tabular-nums text-paper/85">{(m.v * 100).toFixed(0)}% <span className="text-mute">{m.w}</span></span>
+                            </div>
+                            <div className="relative mt-1 h-1.5 bg-line/50">
+                              <motion.div className="absolute inset-y-0 left-0" style={{ background: m.k === 'rf' ? 'linear-gradient(90deg,#d4af37,#ffd966)' : 'linear-gradient(90deg,#7b4fd6,#9b6bff)' }} initial={{ width: 0 }} animate={{ width: `${m.v * 100}%` }} transition={{ duration: reduced ? 0 : 0.6, ease }} />
+                            </div>
+                          </div>
+                        ))}
+                        {result.ex && (
+                          <div className="mt-4">
+                            <p className="font-mono text-[10px] tracking-[0.2em] text-mute uppercase">{t('PhishGuard: modeli en çok etkileyen özellikler', 'PhishGuard: most influential features')}</p>
+                            <ul className="mt-2 space-y-1">
+                              {result.ex.contrib.slice(0, 4).map((c) => (
+                                <li key={c.key} className="flex justify-between font-mono text-[11px]">
+                                  <span className="text-paper/80">{t(FEATURE_LABELS[c.key])} <span className="text-mute">= {c.value}</span></span>
+                                  <span className={c.w > 0 ? 'text-danger' : 'text-safe'}>{c.w > 0 ? '+' : '−'}{Math.abs(c.w).toFixed(2)}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     {/* SHAP tarzı katkı çubukları */}
                     <p className="mt-6 font-mono text-[10px] tracking-[0.2em] text-mute uppercase">{t('Özellik katkıları', 'Feature contributions')}</p>
                     {result.contribs.length === 0 ? (
@@ -469,8 +526,8 @@ export default function LinkAnalyzer() {
             </div>
             <p className="mt-4 font-mono text-[10px] leading-relaxed text-mute">
               {t(
-                'Kural tabanlı özellikler + lojistik skor (p = σ(b + Σw), b = −1.2). Gerçek dünyada eğitimli bir model ve itibar servisleriyle birlikte kullanılır.',
-                'Rule-based features + logistic score (p = σ(b + Σw), b = −1.2). In production this is combined with a trained model and reputation services.'
+                'Birleşik karar = 0.6 · kural katmanı (p = σ(−1.2 + Σw)) + 0.4 · PhishGuard AI. PhishGuard: 21 URL özelliği, 40 ağaçlı Random Forest, 51.044 URL ile eğitildi (test: doğruluk %85.9, duyarlılık %90.6, AUC 0.954); tarayıcıda JSON ağaçlardan çalışır. Açıklamalar aynı veriyle eğitilmiş lojistik regresyonun standart katkılarıdır.',
+                'Ensemble = 0.6 · rule layer (p = σ(−1.2 + Σw)) + 0.4 · PhishGuard AI. PhishGuard: 21 URL features, 40-tree Random Forest trained on 51,044 URLs (test: accuracy 85.9%, recall 90.6%, AUC 0.954); runs in the browser from JSON trees. Explanations are standardized contributions of a logistic regression trained on the same data.'
               )}
             </p>
           </div>

@@ -12,9 +12,38 @@ const TRICKS = {
   subdomain: L('Alt alan adı hilesi', 'Subdomain trick'),
   lookalike: L('Harf değişimi', 'Look-alike letters'),
   shortlink: L('Kısa link ve ödül', 'Short link & prize'),
+  fakedomain: L('Sahte alan adı ve gizli link', 'Fake domain & hidden link'),
 }
 
 const RAW_CASES = [
+  {
+    id: 'kargo-mail',
+    type: 'email',
+    brand: 'KargoNet',
+    verdict: 'phish',
+    trick: 'fakedomain',
+    meta: {
+      from: [
+        S('KargoNet <'),
+        { t: L('bildirim@kargonet-destek.co', 'bildirim@kargonet-destek.co'), flag: 'bad', note: L('Gerçek alan adı değil: sona "-destek.co" eklenmiş.', 'Not the real domain: "-destek.co" was tacked on.') },
+        S('>'),
+      ],
+      subject: [{ t: L('Paketiniz teslim edilemedi', 'Your parcel could not be delivered') }],
+      cta: {
+        label: L('Adresimi Doğrula', 'Verify My Address'),
+        url: [
+          { t: L('http://kargonet-dogrula.xyz', 'http://kargonet-dogrula.xyz'), flag: 'bad', note: L('Buton bambaşka bir adrese gidiyor: kargonet-dogrula.xyz, üstelik HTTPS yok.', 'The button points somewhere else entirely: kargonet-dogrula.xyz, and without HTTPS.') },
+          S('/giris?id=4812'),
+        ],
+      },
+    },
+    parts: [
+      { t: L('Değerli müşterimiz,', 'Dear customer,'), flag: 'bad', note: L('Seni adınla tanımıyor; binlerce kişiye aynı mail gitti.', 'It does not know your name; the same mail went to thousands.') },
+      { t: L('\n\nAdres bilgileriniz eksik olduğu için paketiniz depoda bekliyor. ', '\n\nYour parcel is waiting at the depot because your address details are incomplete. ') },
+      { t: L('24 saat içinde adresinizi doğrulamazsanız paket iade edilecektir.', 'If you do not verify your address within 24 hours, the parcel will be returned.'), flag: 'bad', note: L('"24 saat" düşünmeden hareket etmen için konuldu.', '"24 hours" is there so you act without thinking.') },
+    ],
+    explain: L('LinkedIn’den bulunan 48 çalışana giden mail buydu: sahte gönderen, genel hitap, aciliyet ve başka adrese giden link.', 'This is the mail sent to the 48 employees found on LinkedIn: fake sender, generic greeting, urgency and a link to another address.'),
+  },
   {
     id: 'nova-mail',
     type: 'email',
@@ -218,9 +247,11 @@ const F = {
   secure: L('HTTPS + doğru alan adı', 'HTTPS + correct domain'),
   pwwarn: L('"Şifre sormayız" ibaresi', '"We never ask" notice'),
   orderref: L('Gerçek sipariş referansı', 'Real order reference'),
+  hiddenlink: L('Gizli / yanıltıcı link', 'Hidden / misleading link'),
 }
 // Her vakadaki işaretli parçaların (numara sırasıyla) özelliği ve ağırlığı
 const WEIGHTS = {
+  'kargo-mail': [['domain', 0.38], ['generic', 0.18], ['urgency', 0.3], ['hiddenlink', 0.42]],
   'nova-mail': [['domain', 0.38], ['panic', 0.22], ['generic', 0.18], ['urgency', 0.3], ['subdomain', 0.45]],
   'kargo-sms': [['regsender', 0.3], ['personal', 0.22], ['inapp', 0.35]],
   'stream-site': [['nohttps', 0.32], ['domain', 0.42], ['prize', 0.28], ['cardreq', 0.4]],
@@ -279,9 +310,9 @@ function shuffle(arr) {
 }
 
 function titleFor(score, t) {
-  if (score >= 8) return t('Oltalama avcısı', 'Phish hunter')
-  if (score >= 6) return t('Keskin göz', 'Sharp eye')
-  if (score >= 4) return t('Dikkatli', 'Careful')
+  if (score >= 9) return t('Oltalama avcısı', 'Phish hunter')
+  if (score >= 7) return t('Keskin göz', 'Sharp eye')
+  if (score >= 5) return t('Dikkatli', 'Careful')
   return t('Kolay av', 'Easy prey')
 }
 
@@ -557,21 +588,53 @@ function ModelPanel({ c, reduce }) {
   )
 }
 
-// ───────────────────────── Ana bileşen ─────────────────────────
-export default function PhishingLab() {
+// ───────────────────────── Kart destesi (Oltalama bölümünün içinde) ─────────────────────────
+// İlk kart KargoNet maili (hikâyedeki saldırı); "Tekrar" denince diğerleri karışır, ilk kart sabit kalır.
+function freshOrder() {
+  return [CASES[0], ...shuffle(CASES.slice(1))]
+}
+
+// Destede arkada bekleyen kart: sadece tür ve marka silik görünür
+function BackCard({ c, depth, fan, reduce }) {
+  const { t } = useLang()
+  const sign = depth % 2 ? 1 : -1
+  const base = { y: 12 * depth, x: 8 * depth * sign, rotate: 2.2 * depth * sign, scale: 1 - 0.045 * depth }
+  const spread = { y: 16 * depth, x: 28 * depth * sign, rotate: 4.5 * depth * sign, scale: 1 - 0.04 * depth }
+  const target = fan ? spread : base
+  return (
+    <motion.div
+      aria-hidden="true"
+      className="panel absolute inset-0 overflow-hidden"
+      style={{ zIndex: 10 - depth, transformOrigin: '50% 100%', borderColor: 'rgba(212,175,55,.45)' }}
+      initial={reduce ? false : { opacity: 0, ...base }}
+      animate={{ opacity: Math.max(0.25, 0.85 - depth * 0.2), ...target }}
+      transition={{ duration: reduce ? 0 : 0.5, ease: EASE }}
+    >
+      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between px-5 py-3">
+        <span className="font-mono text-[10px] tracking-[0.2em] text-gold/70 uppercase">{t(TYPE_LABEL[c.type])}</span>
+        <span className="font-mono text-[10px] tracking-[0.2em] text-paper/40 uppercase">{c.brand}</span>
+      </div>
+    </motion.div>
+  )
+}
+
+export function PhishingDeck() {
   const { t, lang } = useLang()
   const reduce = useReducedMotion()
-  const sectionRef = useRef(null)
-  const inView = useInView(sectionRef, { amount: 0.4 })
+  const rootRef = useRef(null)
+  const inView = useInView(rootRef, { amount: 0.3 })
   const [order, setOrder] = useState(CASES)
   const [idx, setIdx] = useState(0)
   const [answers, setAnswers] = useState({}) // id -> { choice, correct }
   const [done, setDone] = useState(false)
   const [shown, setShown] = useState(0)
+  const [fan, setFan] = useState(false)
 
   const current = order[idx]
   const answer = current ? answers[current.id] : null
   const score = useMemo(() => Object.values(answers).filter((a) => a.correct).length, [answers])
+  const total = order.length
+  const behind = order.slice(idx + 1, idx + 4)
 
   const choose = (choice) => {
     if (!current || answer || done) return
@@ -584,13 +647,13 @@ export default function PhishingLab() {
   const next = () => {
     if (!answer) return
     sfx.whoosh()
-    if (idx < order.length - 1) setIdx((i) => i + 1)
+    if (idx < total - 1) setIdx((i) => i + 1)
     else setDone(true)
   }
 
   const restart = () => {
     sfx.click()
-    setOrder(shuffle(CASES))
+    setOrder(freshOrder())
     setIdx(0)
     setAnswers({})
     setDone(false)
@@ -601,6 +664,8 @@ export default function PhishingLab() {
   useEffect(() => {
     if (!inView) return
     const onKey = (e) => {
+      const tag = e.target?.tagName
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return
       if (e.key === 'ArrowLeft') { e.preventDefault(); choose('safe') }
       else if (e.key === 'ArrowRight') { e.preventDefault(); choose('phish') }
       else if (e.key === 'Enter') { if (done) return; next() }
@@ -612,14 +677,13 @@ export default function PhishingLab() {
   // Sonuç: sayaç + ses
   useEffect(() => {
     if (!done) return
-    if (score >= 6) sfx.success()
+    if (score >= 7) sfx.success()
     else sfx.alarm()
     if (reduce) { setShown(score); return }
     const ctrl = animate(0, score, { duration: 1.1, ease: 'easeOut', onUpdate: (v) => setShown(Math.round(v)) })
     return () => ctrl.stop()
   }, [done, score, reduce])
 
-  // En çok kanılan hile türü
   const weakness = useMemo(() => {
     const missed = order.filter((c) => answers[c.id] && !answers[c.id].correct)
     const tricks = {}
@@ -630,64 +694,138 @@ export default function PhishingLab() {
     return { label: t('Durum', 'Status'), value: t('Hiçbir hileye kanmadın.', "You didn't fall for a single trick.") }
   }, [answers, order, t])
 
-  const resultTone = score >= 6 ? 'text-safe' : score >= 4 ? 'text-gold' : 'text-danger'
+  const resultTone = score >= 7 ? 'text-safe' : score >= 5 ? 'text-gold' : 'text-danger'
+  const isPhish = current?.verdict === 'phish'
 
   return (
-    <section id="lab" ref={sectionRef} className="relative min-h-svh overflow-x-clip">
-      <div className="mx-auto max-w-6xl px-6 py-24 md:px-12 md:py-32">
-        {/* Başlık bloğu */}
-        <p className="kicker">{t('Laboratuvar — 8 vaka', 'Laboratory — 8 cases')}</p>
-        <div className="mt-4 h-px w-16 bg-gold/50" aria-hidden="true" />
-        <h2 className="display mt-6 text-5xl text-paper md:text-7xl">
-          {t('Hangisi', 'Which one is')} <em>{t('gerçek?', 'real?')}</em>
-        </h2>
-        <p className="mt-5 max-w-xl text-base leading-relaxed text-paper/75 md:text-lg">
-          {t(
-            'Sekiz mesaj: bazıları gerçek, bazıları oltalama. Karar ver; model kararının arkasındaki işaretleri göstersin.',
-            'Eight messages: some real, some phishing. Decide, and the model will show the signals behind the call.'
-          )}
+    <div ref={rootRef} id="lab" className="relative">
+      {/* İlerleme: KART 03 / 09 + segmentler */}
+      <div className="mt-14 flex items-center gap-4">
+        <p className="shrink-0 font-mono text-[11px] tracking-[0.2em] text-gold uppercase tabular-nums">
+          {t('Kart', 'Card')} {String(done ? total : idx + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
         </p>
-
-        {/* İlerleme: 8 ince segment */}
-        <div className="mt-12 flex items-center gap-4">
-          <div className="flex flex-1 gap-1.5" aria-label={t('İlerleme', 'Progress')}>
-            {order.map((c, i) => {
-              const a = answers[c.id]
-              const cls = a ? (a.correct ? 'bg-safe' : 'bg-danger') : i === idx && !done ? 'bg-gold' : 'bg-line'
-              return <span key={c.id} className={`h-[3px] flex-1 transition-colors duration-500 ${cls}`} />
-            })}
-          </div>
-          <p className="shrink-0 font-mono text-[11px] tracking-widest text-mute tabular-nums">
-            {String(done ? order.length : idx + 1).padStart(2, '0')}/{String(order.length).padStart(2, '0')} · {t('Skor', 'Score')} {score}
-          </p>
+        <div className="flex flex-1 gap-1.5" aria-label={t('İlerleme', 'Progress')}>
+          {order.map((c, i) => {
+            const a = answers[c.id]
+            const cls = a ? (a.correct ? 'bg-safe' : 'bg-danger') : i === idx && !done ? 'bg-gold shadow-[0_0_10px_rgba(255,217,102,.8)]' : 'bg-line'
+            return <span key={c.id} className={`h-[3px] flex-1 transition-colors duration-500 ${cls}`} />
+          })}
         </div>
+        <p className="shrink-0 font-mono text-[11px] tracking-widest text-mute tabular-nums">{t('Skor', 'Score')} {score}</p>
+      </div>
 
-        <AnimatePresence mode="wait" initial={false}>
-          {!done ? (
-            <motion.div
-              key={current.id + lang}
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.5, ease: EASE }}
-              className="mt-10 grid gap-8 md:grid-cols-12 md:gap-10"
+      {!done ? (
+        <div className="mt-10 grid gap-10 md:grid-cols-12 md:gap-12">
+          {/* Sol: deste */}
+          <div className="min-w-0 md:col-span-7">
+            <p className="mb-5 font-mono text-[11px] tracking-widest text-mute uppercase">
+              {t(TYPE_LABEL[current.type])} · {current.brand}
+              {idx === 0 && <span className="ml-2 text-gold">· {t('hikâyedeki mail', 'the mail from the story')}</span>}
+            </p>
+            <div
+              className="relative pb-10 sm:pb-12"
+              style={{ perspective: 1400 }}
+              onMouseEnter={() => setFan(true)}
+              onMouseLeave={() => setFan(false)}
             >
-              {/* Sol: vaka */}
-              <div className="min-w-0 md:col-span-7">
-                <p className="mb-4 font-mono text-[11px] tracking-widest text-mute uppercase">
-                  {t('Vaka', 'Case')} {String(idx + 1).padStart(2, '0')} · {t(TYPE_LABEL[current.type])} · {current.brand}
-                </p>
-                <CaseView c={current} revealed={!!answer} reduce={reduce} />
+              {/* Arkadaki kartlar (en arkadan öne) */}
+              <div className="absolute inset-x-0 top-0 bottom-10 sm:bottom-12">
+                {[...behind].reverse().map((c) => {
+                  const depth = behind.indexOf(c) + 1
+                  return <BackCard key={c.id} c={c} depth={depth} fan={fan} reduce={reduce} />
+                })}
+              </div>
 
-                {answer && (
-                  <ol className="mt-8 border-t border-line">
+              {/* Öndeki aktif kart */}
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.div
+                  key={current.id + lang}
+                  className="relative z-20"
+                  style={{ transformStyle: 'preserve-3d' }}
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, y: 26, scale: 0.955, rotateZ: 2 }}
+                  animate={{ opacity: 1, y: 0, scale: 1, rotateZ: 0, x: 0, rotateY: 0 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, x: -160, y: -30, rotateZ: -9, rotateY: 22 }}
+                  transition={{ duration: reduce ? 0.2 : 0.6, ease: EASE }}
+                >
+                  <CaseView c={current} revealed={!!answer} reduce={reduce} />
+
+                  {/* Karar mührü */}
+                  <AnimatePresence>
+                    {answer && (
+                      <motion.div
+                        key="stamp"
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute top-4 right-4 z-30 border-2 px-3 py-1.5 font-mono text-xs font-semibold tracking-[0.25em] uppercase backdrop-blur-sm ${
+                          isPhish
+                            ? 'border-danger bg-bordo/70 text-paper shadow-[0_0_30px_rgba(224,32,79,.55)]'
+                            : 'border-safe bg-ink/70 text-safe shadow-[0_0_30px_rgba(46,211,154,.45)]'
+                        }`}
+                        initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.8, rotate: -14 }}
+                        animate={{ opacity: 1, scale: 1, rotate: -6 }}
+                        transition={{ duration: reduce ? 0 : 0.45, ease: [0.2, 1.4, 0.4, 1] }}
+                      >
+                        {isPhish ? t('Oltalama', 'Phishing') : t('Güvenli', 'Legit')}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
+
+          {/* Sağ: karar paneli */}
+          <div className="min-w-0 md:col-span-5">
+            {!answer ? (
+              <div className="md:sticky md:top-28">
+                <p className="kicker">{t('Sen olsan?', 'What would you do?')}</p>
+                <p className="mt-3 text-paper/75">
+                  {t('Bu mesaj gerçek mi, oltalama mı? Kartı incele, karar ver.', 'Is this message real or phishing? Inspect the card and decide.')}
+                </p>
+                <div className="mt-6 grid gap-3">
+                  <button
+                    type="button"
+                    onClick={() => choose('safe')}
+                    className="btn-ghost min-h-14 w-full justify-between border-safe/60 !text-safe hover:!border-safe hover:bg-safe/10"
+                  >
+                    <span>{t('Güvenli', 'Legitimate')}</span><span aria-hidden="true">←</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => choose('phish')}
+                    className="btn-ghost min-h-14 w-full justify-between border-danger/60 !text-danger hover:!border-danger hover:bg-bordo/40"
+                  >
+                    <span>{t('Oltalama', 'Phishing')}</span><span aria-hidden="true">→</span>
+                  </button>
+                </div>
+                <p className="mt-5 font-mono text-[10px] leading-relaxed tracking-widest text-mute uppercase">
+                  ← {t('güvenli', 'legit')} · → {t('oltalama', 'phishing')} · Enter {t('sonraki', 'next')}
+                </p>
+              </div>
+            ) : (
+              <div role="status">
+                <motion.div
+                  key={current.id + '-verdict'}
+                  initial={reduce ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, ease: EASE }}
+                >
+                  <p className="kicker">{t('Sınıflandırma', 'Classification')}</p>
+                  <p className={`display mt-3 text-5xl md:text-6xl ${isPhish ? 'text-danger' : 'text-safe'}`}>
+                    {isPhish ? t('Oltalama', 'Phishing') : t('Güvenli', 'Legitimate')}
+                  </p>
+                  <p className={`mt-3 font-mono text-[11px] tracking-widest uppercase ${answer.correct ? 'text-safe' : 'text-danger'}`}>
+                    {answer.correct ? t('● Doğru tahmin', '● Correct call') : t('● Yanlış tahmin', '● Wrong call')}
+                  </p>
+                  <p className="mt-4 text-[15px] leading-relaxed text-paper/75">{t(current.explain)}</p>
+
+                  <ol className="mt-6 border-t border-line">
                     {current.notes.map((n) => (
                       <motion.li
                         key={n.n}
-                        initial={reduce ? false : { opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: reduce ? 0 : 0.2 + n.n * 0.08, duration: 0.4 }}
-                        className="flex items-start gap-3 border-b border-line py-3 text-[15px] leading-snug text-paper/80"
+                        initial={reduce ? false : { opacity: 0, x: 8 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: reduce ? 0 : 0.15 + n.n * 0.08, duration: 0.4 }}
+                        className="flex items-start gap-3 border-b border-line py-3 text-sm leading-snug text-paper/80"
                       >
                         <span
                           className={`mt-0.5 grid h-5 min-w-5 shrink-0 place-items-center rounded-full border font-mono text-[10px] ${
@@ -700,92 +838,49 @@ export default function PhishingLab() {
                       </motion.li>
                     ))}
                   </ol>
-                )}
-              </div>
+                </motion.div>
 
-              {/* Sağ: karar + model analizi */}
-              <div className="min-w-0 md:col-span-5">
-                {!answer ? (
-                  <div className="md:sticky md:top-28">
-                    <p className="kicker">{t('Karar', 'Decision')}</p>
-                    <p className="mt-3 text-paper/75">
-                      {t('Bu mesaj gerçek mi, oltalama mı?', 'Is this message legitimate or phishing?')}
-                    </p>
-                    <div className="mt-6 grid gap-3">
-                      <button
-                        onClick={() => choose('safe')}
-                        className="btn-ghost min-h-14 w-full justify-between border-safe/60 !text-safe hover:!border-safe hover:bg-safe/10"
-                      >
-                        <span>{t('Güvenli', 'Legitimate')}</span><span aria-hidden="true">←</span>
-                      </button>
-                      <button
-                        onClick={() => choose('phish')}
-                        className="btn-ghost min-h-14 w-full justify-between border-danger/60 !text-danger hover:!border-danger hover:bg-bordo/40"
-                      >
-                        <span>{t('Oltalama', 'Phishing')}</span><span aria-hidden="true">→</span>
-                      </button>
-                    </div>
-                    <p className="mt-5 font-mono text-[10px] leading-relaxed tracking-widest text-mute uppercase">
-                      ← {t('güvenli', 'legit')} · → {t('oltalama', 'phishing')} · Enter {t('sonraki', 'next')}
-                    </p>
-                  </div>
-                ) : (
-                  <div role="status">
-                    <motion.div
-                      initial={reduce ? false : { opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{ duration: 0.5 }}
-                    >
-                      <p className="kicker">{t('Sınıflandırma', 'Classification')}</p>
-                      <p className={`display mt-3 text-5xl md:text-6xl ${current.verdict === 'phish' ? 'text-danger' : 'text-safe'}`}>
-                        {current.verdict === 'phish' ? t('Oltalama', 'Phishing') : t('Güvenli', 'Legitimate')}
-                      </p>
-                      <p className={`mt-3 font-mono text-[11px] tracking-widest uppercase ${answer.correct ? 'text-safe' : 'text-danger'}`}>
-                        {answer.correct ? t('● Doğru tahmin', '● Correct call') : t('● Yanlış tahmin', '● Wrong call')}
-                      </p>
-                      <p className="mt-4 text-[15px] leading-relaxed text-paper/75">{t(current.explain)}</p>
-                    </motion.div>
+                <ModelPanel key={current.id} c={current} reduce={reduce} />
 
-                    <ModelPanel c={current} reduce={reduce} />
-
-                    <button onClick={next} className="btn mt-6 min-h-14 w-full">
-                      {idx < order.length - 1 ? t('Sonraki vaka →', 'Next case →') : t('Sonucu gör →', 'See result →')}
-                    </button>
-                  </div>
-                )}
+                <button type="button" onClick={next} className="btn mt-6 min-h-14 w-full">
+                  {idx < total - 1 ? t('Sonraki kart →', 'Next card →') : t('Sonucu gör →', 'See result →')}
+                </button>
               </div>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="result"
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: EASE }}
-              className="panel hud mx-auto mt-12 max-w-2xl px-6 py-14 text-center sm:px-10"
-            >
-              <p className="kicker">{t('Sonuç', 'Result')}</p>
-              <p className="display mt-4 text-8xl text-paper tabular-nums sm:text-9xl">
-                {shown}<span className="text-mute">/{order.length}</span>
-              </p>
-              <motion.p
-                initial={reduce ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: reduce ? 0 : 1.1, duration: 0.5 }}
-                className={`mt-4 font-mono text-sm tracking-[0.25em] uppercase ${resultTone}`}
-              >
-                {titleFor(score, t)}
-              </motion.p>
-              <div className="mx-auto mt-10 max-w-md border-t border-line pt-6">
-                <p className="font-mono text-[11px] tracking-widest text-mute uppercase">{weakness.label}</p>
-                <p className="mt-2 text-lg leading-snug text-paper">{weakness.value}</p>
-              </div>
-              <button onClick={restart} className="btn mt-10 min-h-14">
-                ↻ {t('Tekrar dene', 'Try again')}
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </section>
+            )}
+          </div>
+        </div>
+      ) : (
+        <motion.div
+          key="result"
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: EASE }}
+          className="panel hud mx-auto mt-12 max-w-2xl px-6 py-14 text-center sm:px-10"
+        >
+          <p className="kicker">{t('Deste tamamlandı', 'Deck complete')}</p>
+          <p className="display mt-4 text-8xl text-paper tabular-nums sm:text-9xl">
+            {shown}<span className="text-mute">/{total}</span>
+          </p>
+          <p className="mt-2 font-mono text-[11px] tracking-widest text-mute uppercase">{t('doğru', 'correct')}</p>
+          <motion.p
+            initial={reduce ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: reduce ? 0 : 1.1, duration: 0.5 }}
+            className={`mt-4 font-mono text-sm tracking-[0.25em] uppercase ${resultTone}`}
+          >
+            {titleFor(score, t)}
+          </motion.p>
+          <div className="mx-auto mt-10 max-w-md border-t border-line pt-6">
+            <p className="font-mono text-[11px] tracking-widest text-mute uppercase">{weakness.label}</p>
+            <p className="mt-2 text-lg leading-snug text-paper">{weakness.value}</p>
+          </div>
+          <button type="button" onClick={restart} className="btn mt-10 min-h-14">
+            ↻ {t('Tekrar', 'Try again')}
+          </button>
+        </motion.div>
+      )}
+    </div>
   )
 }
+
+export default PhishingDeck

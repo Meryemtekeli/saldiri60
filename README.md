@@ -39,6 +39,7 @@ AWS Fırat **Ctrl + Alt + Design** Front-End Hackathonu kapsamında 6 saat için
 | 04 🛡️ **Savunma** | Aynı saldırının MFA, eğitim, segmentasyon ve yedekle durdurulması. Kaybedilen veri 4.2 GB'tan 0 MB'a iner. |
 | 05 🎮 **Savunma oyunu** | Canvas tabanlı, 30 saniyelik oyun. Elazığ'a gelen paketlere dokunarak engellenir. |
 | 📡 **Canlı SOC paneli** | Simüle olay akışı: saniyelik zaman serisi, tür dağılımı (donut), en çok saldıran kaynaklar, risk göstergesi ve canlı olay günlüğü. Grafikler kütüphanesiz SVG. |
+| 🧠 **PhishGuard AI entegrasyonu** | Ekibimizin önceki projesi [AI-Phishing-Detection-Risk-Analysis](https://github.com/ygagrup13/AI-Phishing-Detection-Risk-Analysis) tarayıcıya taşındı: 21 URL özelliği (Python ile birebir eşleşen JS portu, 1.504 URL'de 0 fark), 40 ağaçlı Random Forest JSON olarak çalışır (test: doğruluk %85.9, duyarlılık %90.6, AUC 0.954). |
 | 🔎 **Link / e-posta analizörü** | Kullanıcının yapıştırdığı linki veya metni 19 özellikle canlı analiz eder; lojistik skor (σ(−1.2 + Σw)), SHAP tarzı katkı çubukları ve kök alan adı ayrıştırması. Tamamen tarayıcıda. |
 | 🔐 **Parola simülatörü** | Ham ve örüntü tabanlı entropi (sözlük, yıl, leetspeak, ardışık dizi); çevrimiçi / GPU / GPU kümesi senaryolarında kırılma süresi. Parola hiçbir yere gönderilmez. |
 | 06 📊 **Risk testi** | 6 soruluk siber direnç testi. Sonunda kişisel öneriler ve PNG olarak indirilebilir paylaşım kartı verilir. |
