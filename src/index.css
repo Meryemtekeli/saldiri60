@@ -178,3 +178,24 @@ section p { color: rgba(236,230,216,.92); }
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 0 22px rgba(224,32,79,.6)); background-size: 200% 100%;
 }
+
+/* v2.4 daha canlı ve aydınlık tema */
+:root, :host {
+  --color-ink: #0f1440;
+  --color-ink-2: #171d52;
+  --color-ink-3: #212a6b;
+  --color-line: #4a3f86;
+  --color-mute: #c9c6e0;
+}
+body {
+  background-color: #0f1440 !important;
+  background-image:
+    radial-gradient(1200px 700px at 85% 0%, rgba(214,40,90,.45), transparent 60%),
+    radial-gradient(1000px 700px at 0% 100%, rgba(123,79,214,.45), transparent 60%),
+    radial-gradient(800px 500px at 50% 50%, rgba(212,175,55,.10), transparent 70%),
+    linear-gradient(160deg, #141a52 0%, #1a1350 45%, #2a0f3d 100%) !important;
+}
+.panel { background: linear-gradient(160deg, rgba(160,20,60,.40), rgba(33,42,107,.78) 60%) !important; }
+.section-alt, .paper { background: linear-gradient(180deg, rgba(150,10,50,.45) 0%, rgba(90,20,90,.40) 50%, rgba(25,30,90,.55) 100%) !important; }
+.vignette { background: radial-gradient(ellipse at 60% 45%, transparent 55%, rgba(10,12,40,.45) 100%) !important; }
+.film-grain { opacity: .035 !important; }

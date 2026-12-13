@@ -10,6 +10,8 @@ import Stage02Phishing from './components/stages/Stage02Phishing'
 import Stage03Breach from './components/stages/Stage03Breach'
 import Stage04Defense from './components/stages/Stage04Defense'
 import DefenseGame from './components/DefenseGame'
+import PasswordLab from './components/PasswordLab'
+import BgVideo from './components/BgVideo'
 import BootIntro from './components/BootIntro'
 import SocDashboard from './components/SocDashboard'
 import LinkAnalyzer from './components/LinkAnalyzer'
@@ -72,6 +74,13 @@ export default function App() {
   const [feed, setFeed] = useState([])
   const storyRef = useRef(null)
   const [phase, setPhase] = useState('hero')
+  // Kategoriler: ana sayfa, 60 saniye hikâyesi, canlı SOC, AI analiz, siber lab
+  const [view, setViewRaw] = useState('home')
+  const setView = useCallback((v) => {
+    setViewRaw(v)
+    setPhase(v === 'home' ? 'hero' : v === 'story' ? 'kesif' : 'after')
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [])
   const [booted, setBooted] = useState(false)
   const onBootDone = useCallback(() => setBooted(true), [])
 
@@ -85,7 +94,7 @@ export default function App() {
     )
     els.forEach((el) => io.observe(el))
     return () => io.disconnect()
-  }, [])
+  }, [view])
 
   const handleAttack = useCallback((a) => {
     setCount((c) => c + 1)
@@ -97,7 +106,7 @@ export default function App() {
       {!booted && <BootIntro onDone={onBootDone} />}
       {/* Sabit üst bar: logo, dil, ses ve hikâye boyunca 60 sn saati */}
       <div className="film-grain" aria-hidden="true" />
-      <StoryTimer targetRef={storyRef} phase={phase} />
+      <StoryTimer targetRef={storyRef} phase={phase} view={view} setView={setView} />
 
       {/* Sabit arka plan: dünya tüm hikâye boyunca ekranda kalır, kamera aşamaya göre hareket eder */}
       <div className="fixed inset-0 z-0">
@@ -122,6 +131,7 @@ export default function App() {
       </div>
 
       {/* HERO: sakin, görkemli giriş — dünya sağda, başlık solda */}
+      {view === 'home' && (<>
       <section id="giris" className="relative z-10 flex min-h-svh flex-col pt-14">
         {/* Okunabilirlik için sol ve alt karartma */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-ink/90 via-ink/40 to-transparent md:via-ink/10" />
@@ -177,8 +187,8 @@ export default function App() {
             </dl>
 
             <div className="pointer-events-auto mt-9 flex flex-wrap gap-3">
-              <a href="#kesif" className="btn min-h-12">{t('Simülasyonu başlat', 'Start simulation')} ↓</a>
-              <a href="#analiz" className="btn-ghost min-h-12">{t('Bir link analiz et', 'Analyze a link')}</a>
+              <button type="button" onClick={() => setView('story')} className="btn min-h-12">{t('Simülasyonu başlat', 'Start simulation')} →</button>
+              <button type="button" onClick={() => setView('ai')} className="btn-ghost min-h-12">{t('Bir link analiz et', 'Analyze a link')}</button>
             </div>
           </motion.div>
         </div>
@@ -192,19 +202,64 @@ export default function App() {
         <Ticker items={feed} />
       </section>
 
-      {/* Hikâye: 60 saniyelik saldırı, scroll ile ilerler */}
-      <div ref={storyRef} className="relative z-10">
-        <Stage01Recon />
-        <Stage02Phishing />
-        <Stage03Breach />
-        <Stage04Defense />
+
+      {/* Ana sayfa: kategori kartları */}
+      <section className="relative z-10 px-6 pb-24 md:px-12">
+        <div className="mx-auto max-w-6xl">
+          <p className="kicker">{t('DENEYİMİN AKIŞI', 'THE EXPERIENCE')}</p>
+          <h2 className="display mt-4 text-4xl md:text-6xl">{t('Bir saldırı.', 'One attack.')} <em>{t('Dört kapı.', 'Four doors.')}</em></h2>
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { v: 'story', k: '01', tr: ['60 Saniye', 'Keşiften savunmaya, saldırıyı saniye saniye izle ve karar ver.'], en: ['60 Seconds', 'From recon to defense — watch the attack second by second.'] },
+              { v: 'soc', k: '02', tr: ['Canlı SOC', 'Bir güvenlik merkezinin ekranı: olaylar, grafikler, tehdit seviyesi.'], en: ['Live SOC', 'A security center screen: events, charts, threat level.'] },
+              { v: 'ai', k: '03', tr: ['AI Analiz', 'PhishGuard AI: bir link yapıştır, model karar versin.'], en: ['AI Analysis', 'PhishGuard AI: paste a link, let the model decide.'] },
+              { v: 'lab', k: '04', tr: ['Siber Lab', 'Savunma oyunu ve parola kırılma simülatörü.'], en: ['Cyber Lab', 'Defense game and password crack simulator.'] },
+            ].map((c) => (
+              <button key={c.v} type="button" onClick={() => setView(c.v)} className="panel hud group p-6 text-left">
+                <p className="kicker">{c.k} / {t(c.tr[0], c.en[0]).toLocaleUpperCase(lang === 'en' ? 'en-US' : 'tr-TR')}</p>
+                <h3 className="display mt-4 text-3xl">{t(c.tr[0], c.en[0])}</h3>
+                <p className="mt-3 text-sm text-paper/80">{t(c.tr[1], c.en[1])}</p>
+                <span className="mt-6 inline-block font-mono text-[11px] tracking-[0.2em] text-gold transition-transform group-hover:translate-x-1">{t('AÇ →', 'OPEN →')}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+      </>)}
+
+      {/* storyRef her zaman DOM'da kalır (scroll takibi için); içerik sadece 60 Saniye görünümünde */}
+      <div ref={storyRef} className={view === 'story' ? 'relative z-10 pt-14' : 'hidden'}>
+      {view === 'story' && (
+        <>
+          <Stage01Recon />
+          <Stage02Phishing />
+          <Stage03Breach />
+          <Stage04Defense />
+          <div className="mx-auto flex max-w-6xl justify-end px-6 pb-20 md:px-12">
+            <button type="button" onClick={() => setView('soc')} className="btn">{t('Sonraki: Canlı SOC →', 'Next: Live SOC →')}</button>
+          </div>
+        </>
+      )}
       </div>
 
-      <div className="relative z-10">
-        <SocDashboard />
-        <DefenseGame />
-        <LinkAnalyzer />
-      </div>
+      {view === 'soc' && (
+        <div className="relative z-10 pt-14"><SocDashboard /></div>
+      )}
+
+      {view === 'ai' && (
+        <div className="relative isolate z-10 overflow-hidden pt-14">
+          <BgVideo name="globe" opacity={0.4} />
+          <LinkAnalyzer />
+        </div>
+      )}
+
+      {view === 'lab' && (
+        <div className="relative isolate z-10 overflow-hidden pt-14">
+          <BgVideo name="shield" opacity={0.35} />
+          <DefenseGame />
+          <PasswordLab />
+        </div>
+      )}
 
       <footer className="relative z-10 border-t border-line bg-ink-2 px-6 py-12 md:px-12">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-end md:justify-between">
