@@ -255,7 +255,12 @@ body {
 @media (prefers-reduced-motion: reduce) { #oltalama, #oyun, #parola { animation: none !important; } }
 
 /* Oyun alanı: Elazığ haritası arka plan (canvas koyu zemini screen ile şeffaflaşır) */
-#oyun div:has(> canvas) {
-  background: url("/img/elazig-map.jpg") center / cover no-repeat, #070d1f;
+
+#oyun canvas { mix-blend-mode: normal; opacity: 1; }
+
+/* Siber Lab arka planı: Elazığ haritası (pembe aurora yerine) */
+#oyun, #parola {
+  background: url("/img/elazig-map.jpg") center / cover no-repeat fixed, #0b1030 !important;
+  animation: none !important;
 }
-#oyun canvas { mix-blend-mode: screen; opacity: .55; }
+#oyun::before, #parola::before { background: rgba(10,12,40,.25) !important; }
