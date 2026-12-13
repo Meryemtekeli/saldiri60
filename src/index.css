@@ -258,4 +258,4 @@ body {
 #oyun div:has(> canvas) {
   background: url("/img/elazig-map.jpg") center / cover no-repeat, #070d1f;
 }
-#oyun canvas { mix-blend-mode: screen; }
+#oyun canvas { mix-blend-mode: screen; opacity: .55; }
